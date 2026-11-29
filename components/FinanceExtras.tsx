@@ -106,7 +106,7 @@ export function CreditCardPanel() {
         </View> : null}
       </Card>
       <ChoiceChips values={months.map(monthLabel)} selected={monthLabel(selected)} onSelect={(v) => setSelected(months.find((m) => monthLabel(m) === v) ?? current)} />
-      {invoice.items.length ? <Card style={{ gap: 2 }}>{invoice.items.sort((a, b) => b.date.localeCompare(a.date)).map((t) => <View key={t.id} style={summaryRow}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={strongSmall}>{t.merchant}{t.installment ? ` · ${t.installment}` : ""}</Text><Text style={muted}>{t.category} · {displayDate(t.date)}</Text></View><Text style={strongSmall}>{money(t.amount, data.currency)}</Text></View>)}</Card>
+      {invoice.items.length ? <Card style={{ gap: 2 }}>{[...invoice.items].sort((a, b) => b.date.localeCompare(a.date)).map((t) => <View key={t.id} style={summaryRow}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={strongSmall}>{t.merchant}{t.installment ? ` · ${t.installment}` : ""}</Text><Text style={muted}>{t.category} · {displayDate(t.date)}</Text></View><Text style={strongSmall}>{money(t.amount, data.currency)}</Text></View>)}</Card>
         : <Card><Text style={muted}>Nenhuma compra no cartão nesta fatura. Ao registrar uma despesa, escolha “Cartão de crédito” em “Paga com” e, se for parcelada, o número de parcelas.</Text></Card>}
       {configOpen ? <CardConfig onClose={() => setConfigOpen(false)} onSave={(card) => { updateData((c) => ({ ...c, creditCard: card })); setConfigOpen(false); }} /> : null}
     </View>
@@ -220,7 +220,15 @@ export function DebtsPanel({ onToast }: { onToast: (message: string) => void }) 
   const monthly = active.reduce((s, d) => s + d.monthly, 0);
   const pay = (d: Debt) => {
     const amount = Math.round(Math.min(d.monthly || d.total - d.paid, d.total - d.paid) * 100) / 100;
-    updateData((c) => ({ ...c, debts: c.debts.map((x) => x.id === d.id ? { ...x, paid: Math.round((x.paid + amount) * 100) / 100 } : x), transactions: [{ id: createId(), kind: "expense", amount, merchant: `Parcela: ${d.name}`, category: "Outros", date: localDateKey(), dueDate: "", paid: true, priority: "high", notes: "Pagamento de dívida", receiptUri: "", scope: "personal", account: "main" }, ...c.transactions] }));
+    // Recalcula a partir dos dados atuais: um toque duplo não registra dois pagamentos nem passa do total.
+    updateData((c) => {
+      const cur = c.debts.find((x) => x.id === d.id);
+      if (!cur) return c;
+      const left = Math.round((cur.total - cur.paid) * 100) / 100;
+      const value = Math.round(Math.min(cur.monthly || left, left) * 100) / 100;
+      if (value <= 0) return c;
+      return { ...c, debts: c.debts.map((x) => x.id === d.id ? { ...x, paid: Math.round((x.paid + value) * 100) / 100 } : x), transactions: [{ id: createId(), kind: "expense", amount: value, merchant: `Parcela: ${cur.name}`, category: "Outros", date: localDateKey(), dueDate: "", paid: true, priority: "high", notes: "Pagamento de dívida", receiptUri: "", scope: "personal", account: "main" }, ...c.transactions] };
+    });
     onToast(`Pagamento de ${money(amount, data.currency)} registrado.`);
   };
   return (
@@ -261,7 +269,9 @@ function DebtForm({ initial, onClose, onSave, onDelete }: { initial: Debt | null
     const t = parseAmount(total); const m = monthly ? parseAmount(monthly) : 0; const j = interest ? parseAmount(interest, 4) : 0;
     if (!name.trim()) return setError("Dê um nome, como Cartão Nubank ou Empréstimo.");
     if (!Number.isFinite(t) || t <= 0) return setError("Informe quanto ainda falta pagar.");
-    onSave({ id: initial?.id ?? createId(), name: name.trim(), total: t, paid: 0, monthly: Number.isFinite(m) ? m : 0, interest: Number.isFinite(j) ? j : 0 });
+    // Ao editar, mantém o que já foi pago: o campo mostra só quanto falta.
+    const paid = initial?.paid ?? 0;
+    onSave({ id: initial?.id ?? createId(), name: name.trim(), total: Math.round((t + paid) * 100) / 100, paid, monthly: Number.isFinite(m) ? m : 0, interest: Number.isFinite(j) ? j : 0 });
   };
   return (
     <AppModal visible title={initial ? "Editar dívida" : "Nova dívida"} onClose={onClose} footer={<View style={{ gap: 9 }}><PrimaryButton title="Salvar dívida" icon="check" onPress={submit} />{initial ? <PrimaryButton title="Remover dívida" tone="light" icon="delete-outline" onPress={() => onDelete(initial)} /> : null}</View>}>

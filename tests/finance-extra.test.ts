@@ -154,3 +154,18 @@ describe("revisão 21/11", () => {
     expect(removeDemoData(empty).transactions.map((t: any) => t.id)).toEqual(["x2"]);
   });
 });
+
+describe("revisão 29/11", () => {
+  it("não usa a coluna 'Data Lançamento' como descrição", () => {
+    const rows = parseStatement("Data Lançamento;Descrição;Valor;Saldo\n05/11/2026;Padaria Pão Bom;-12,50;100,00");
+    expect(rows).toEqual([expect.objectContaining({ date: "2026-11-05", description: "Padaria Pão Bom", amount: 12.5, kind: "expense" })]);
+  });
+  it("pula linhas de introdução antes do cabeçalho", () => {
+    const rows = parseStatement("Extrato Conta Corrente\nConta ;123\nPeríodo ;novembro\nData;Histórico;Valor\n03/11/2026;Farmácia;-30,00");
+    expect(rows).toEqual([expect.objectContaining({ date: "2026-11-03", description: "Farmácia", amount: 30, category: "Saúde" })]);
+  });
+  it("mercado livre é compra, não supermercado", () => {
+    expect(parsePhrase("gastei 200 no mercado livre")).toMatchObject({ category: "Compras" });
+    expect(parsePhrase("gastei 45 no mercado")).toMatchObject({ category: "Mercado" });
+  });
+});

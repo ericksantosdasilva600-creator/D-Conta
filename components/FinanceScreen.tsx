@@ -208,7 +208,7 @@ function TransactionRow({ transaction, currency, onPress, onDelete, onTogglePaid
           {transaction.receiptUri ? <Tag label="Recibo" tone="blue" icon="receipt" /> : null}
         </View>
         {transaction.kind === "expense" ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={`${transaction.paid ? "Marcar como pendente" : "Marcar como paga"}: ${transaction.merchant || "despesa"}`} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : null}
-        <Pressable onPress={(event) => { event.stopPropagation(); onDelete(); }} accessibilityRole="button" accessibilityLabel={`Remover ${transaction.merchant || "movimento"}, ${money(transaction.amount, currency)}`} style={{ padding: 4, marginLeft: 4 }}><MaterialCommunityIcons name="delete-outline" size={18} color={C.muted} /></Pressable>
+        <Pressable onPress={(event) => { event.stopPropagation(); onDelete(); }} accessibilityRole="button" accessibilityLabel={`Remover ${transaction.merchant || "movimento"}, ${money(transaction.amount, currency)}`} hitSlop={10} style={{ padding: 4, marginLeft: 4 }}><MaterialCommunityIcons name="delete-outline" size={18} color={C.muted} /></Pressable>
       </View>
       {transaction.notes ? <Text numberOfLines={2} style={{ color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 18 }}>{transaction.notes}</Text> : null}
     </Pressable>

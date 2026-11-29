@@ -136,6 +136,8 @@ export function syncBillPaid(data: AppData, billId: string | undefined, month: s
 }
 
 const CATEGORY_WORDS: [RegExp, string][] = [
+  // "mercado livre" e "mercado pago" vêm antes da regra de Mercado para não virarem compra de supermercado.
+  [/mercado\s*livre|mercado\s*pago/, "Compras"],
   [/mercado|supermercado|atacad|feira|hortifruti|padaria|açougue|acougue/, "Mercado"],
   [/ifood|delivery|rappi|pizza|lanche|hamb[uú]rguer|restaurante|almo[cç]o|jantar|caf[eé]/, "Alimentação"],
   [/gasolina|combust[ií]vel|posto|etanol|diesel|[aá]lcool/, "Combustível"],
@@ -231,8 +233,14 @@ export function parseStatement(text: string): StatementRow[] {
     }
     return rows;
   }
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  let lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (!lines.length) return rows;
+  // Muitos bancos põem linhas de introdução (nome da conta, período) antes do cabeçalho.
+  // Começa na primeira linha, entre as 15 primeiras, que pareça cabeçalho ou movimento.
+  const looksLikeHeader = (l: string) => /data|date/i.test(l) && /valor|amount|quantia/i.test(l);
+  const looksLikeRow = (l: string) => /\d{1,4}[/-]\d{1,2}[/-]\d{1,4}/.test(l) && /[;,]/.test(l);
+  const start = lines.slice(0, 15).findIndex((l) => looksLikeHeader(l) || looksLikeRow(l));
+  if (start > 0) lines = lines.slice(start);
   const sep = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
   // Respeita aspas: "-45,90" numa planilha separada por vírgula continua sendo um campo só.
   const split = (line: string) => {
@@ -253,7 +261,16 @@ export function parseStatement(text: string): StatementRow[] {
   const isCardStatement = header.includes("title");
   const iDate = hasHeader ? find(/data|date/, 0) : 0;
   const iAmount = hasHeader ? find(/valor|amount|quantia/, 2) : 2;
-  const iDesc = hasHeader ? find(/descri|title|hist|estabelecimento|lan[cç]amento/, 1) : 1;
+  // Procura a descrição primeiro pelos nomes mais claros e nunca reaproveita a coluna da data
+  // ("Data Lançamento" não é a descrição).
+  const findDesc = () => {
+    for (const re of [/descri|title|hist|estabelecimento/, /lan[cç]amento/]) {
+      const i = header.findIndex((h, idx) => idx !== iDate && idx !== iAmount && re.test(h));
+      if (i >= 0) return i;
+    }
+    return 1;
+  };
+  const iDesc = hasHeader ? findDesc() : 1;
   for (const line of lines.slice(hasHeader ? 1 : 0)) {
     const cells = split(line);
     const date = toDateKey(cells[iDate] ?? "");

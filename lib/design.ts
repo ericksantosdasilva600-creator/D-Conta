@@ -4,7 +4,7 @@ const BASE = {
   paper: "#F7F5EF",
   surface: "#FFFFFF",
   ink: "#1E2B26",
-  muted: "#718078",
+  muted: "#5F6D66", // 5,4:1 sobre branco (antes #718078 ficava abaixo do AA)
   green: "#187A61",
   greenDark: "#105A48",
   greenSoft: "#E7F2ED",

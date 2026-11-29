@@ -8,6 +8,17 @@
 <meta name="keywords" content="app controle de gastos grátis, controle financeiro pessoal, planilha de gastos, app de hábitos, organizar estudos, lembrete de contas, organizador pessoal, Dá Conta">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <script>
+  // Esconde as seções para animar só quando há movimento e IntersectionObserver.
+  // Se o script do fim da página não rodar em 4 s, tira a classe e tudo aparece.
+  (function () {
+    try {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+      var d = document.documentElement; d.classList.add("js");
+      setTimeout(function () { if (!window.__revealOk) d.classList.remove("js"); }, 4000);
+    } catch (e) {}
+  })();
+</script>
+<script>
   // Quem já usa o Dá Conta neste aparelho vai direto para o app (o link de confirmação de e-mail também).
   (function () {
     try {
@@ -227,6 +238,11 @@
   footer nav a:hover { color: var(--ink); }
 
   .reveal { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .caret { animation: none; }
+    .feat:hover, .card:hover, .btn-sun:hover { transform: none; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     html.js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.3,1); }
     html.js .reveal.in { opacity: 1; transform: none; }
@@ -335,7 +351,7 @@
       </ul>
     </div>
 
-    <div class="demo" aria-label="Demonstração: registrar um gasto escrevendo uma frase">
+    <div class="demo" role="group" aria-label="Demonstração: registrar um gasto escrevendo uma frase">
       <button class="replay" type="button" id="replay">Ver de novo</button>
       <div class="greet">Boa noite, Ana.</div>
       <div class="typer" role="img" aria-label="Campo de texto com a frase: gastei 45 no mercado">
@@ -346,7 +362,7 @@
       <div class="moves" id="moves">
         <div class="move"><div class="ic" aria-hidden="true">⛽</div><div><b>Posto Shell</b><span>Combustível · ontem</span></div><div class="val tnum">−R$ 150,00</div></div>
       </div>
-      <div class="toast" id="toast" role="status" aria-live="polite">✓ Despesa de R$ 45,00 salva em Mercado.</div>
+      <div class="toast" id="toast" aria-hidden="true">✓ Despesa de R$ 45,00 salva em Mercado.</div>
     </div>
   </div>
 </section>
@@ -449,6 +465,7 @@
       <a class="card reveal" href="guias/criar-habitos.html"><b>Como criar hábitos que duram</b><span>Água, leitura e academia: comece pequeno.</span><span class="arrow">Ler →</span></a>
       <a class="card reveal" href="guias/organizacao-para-estudantes.html"><b>Organização para estudantes</b><span>Mapa do semestre, provas, trabalhos e a semana-modelo.</span><span class="arrow">Ler →</span></a>
     </div>
+    <p class="reveal" style="margin-top:20px"><a href="guias/">Ver todos os guias →</a> · <a href="guias/o-que-fazer-com-o-13.html">O que fazer com o 13º</a> · <a href="guias/planilha-caderno-ou-app.html">Planilha, caderno ou app?</a></p>
   </div>
 </section>
 
@@ -534,13 +551,14 @@
 
   const els = document.querySelectorAll(".reveal");
   if (!reduce && "IntersectionObserver" in window) {
+    window.__revealOk = true;
     document.documentElement.classList.add("js"); // só esconde pra animar quando há JS + movimento
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
     }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
     els.forEach((el) => io.observe(el));
     // Rede de segurança: nada fica invisível se o observer não disparar.
-    setTimeout(() => els.forEach((el) => el.classList.add("in")), 1200);
+    setTimeout(() => els.forEach((el) => el.classList.add("in")), 3000);
   }
 })();
 </script>

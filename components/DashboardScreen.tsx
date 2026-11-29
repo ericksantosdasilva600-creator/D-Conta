@@ -53,14 +53,23 @@ export function DashboardScreen() {
     const items: { key: string; title: string; detail: string; days: number; amount: number; onPay?: () => void }[] = [];
     // Olha este mês e o próximo: no fim do mês, a conta do dia 2 já aparece (como nos avisos).
     const m0 = monthKey(), months = [m0, addMonths(m0, 1)];
+    // Conta do mês passado que ficou sem pagar continua aparecendo como atrasada, mas só quando
+    // há sinal de que ela já existia (algum mês anterior pago), para conta nova não surgir atrasada.
+    const prev = addMonths(m0, -1);
+    const prevShown = new Set<string>();
     data.recurringBills.filter((b) => b.active).forEach((bill) => {
+      if (!bill.paidMonths.includes(prev) && bill.paidMonths.some((pm) => pm < prev)) {
+        const st = billStatus(bill, prev);
+        if (st.days < 0) prevShown.add(bill.id);
+        if (st.days < 0) items.push({ key: `bill-${bill.id}-${prev}`, title: bill.name, detail: "Conta fixa do mês passado", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, prev)); toast(`${bill.name} paga.`); } });
+      }
       for (const m of months) {
         const st = billStatus(bill, m);
         if (st.paid || st.days > 5 || (m !== m0 && st.days < 0)) continue;
         items.push({ key: `bill-${bill.id}-${m}`, title: bill.name, detail: "Conta fixa", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, m)); toast(`${bill.name} paga.`); } });
       }
     });
-    data.transactions.filter((t) => t.kind === "expense" && !t.paid && t.dueDate && !shownAsBill(data.recurringBills, t, months)).forEach((t) => {
+    data.transactions.filter((t) => t.kind === "expense" && !t.paid && t.dueDate && !shownAsBill(data.recurringBills, t, months) && !(t.recurringBillId && prevShown.has(t.recurringBillId) && t.dueDate.startsWith(prev))).forEach((t) => {
       const d = daysUntil(t.dueDate);
       if (d !== null && d <= 5) items.push({ key: `tx-${t.id}`, title: t.merchant, detail: "Despesa pendente", days: d, amount: t.amount, onPay: () => { updateData((c) => markTransactionPaid(c, t.id)); toast("Despesa marcada como paga."); } });
     });
