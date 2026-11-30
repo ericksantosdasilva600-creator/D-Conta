@@ -49,3 +49,8 @@ Antes de desenhar uma página ou tela nova, olhar exemplos reais em vez de inven
 - **GetLayers** (provável https://www.getlayers.com, a confirmar): sites "de 10 mil" com o prompt que gerou cada um. Bom para pedir a uma IA um site no mesmo estilo.
 - Aplicado em 30/11/2026 na apresentação do Dá Conta: cartões em uma coluna no celular, travessões tirados do texto e a faixa "Novo no Dá Conta" com tela real do Segundo cérebro e link da calculadora da reforma.
 - Junto com a skill `ui-ux-pro-max` (paletas, pares de fontes e regras de usabilidade) e a regra da cor do botão.
+
+## Problemas do cotidiano e plano de melhorias (30/11/2026)
+- Lista de 100 problemas do dia a dia, 10 funcionalidades e as 7 perguntas que o Dá Conta deve responder: `100-problemas-do-cotidiano.md` (oportunidades a investigar, não pesquisa estatística).
+- Revisão do app mandada pelo Erick, com o que já foi conferido no código: `revisao-do-app-2026-11-30.md`.
+- **Plano executável** com os itens A (ajustes rápidos) e B (funcionalidades), regras de cada execução e registro: `plano-de-melhorias.md`. Uma tarefa agendada executa 2 itens por vez e publica quando tudo passa.

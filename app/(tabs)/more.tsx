@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Header, Page } from "@/components/app-ui";
+import { DateFormatPicker } from "@/components/DateFormatPicker";
 import { useAppData, type ThemeMode } from "@/lib/app-data";
 import { C, PILLARS, SANS, type Pillar } from "@/lib/design";
 
@@ -63,6 +64,9 @@ export default function MoreRoute() {
           })}
         </View>
         <Text style={styles.detail}>Automático segue o modo escuro do seu celular ou computador.</Text>
+      </View>
+      <View style={{ gap: 10 }}>
+        <DateFormatPicker />
       </View>
     </Page>
   );

@@ -23,11 +23,41 @@ export function localDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-export function displayDate(value: string) {
+export type DateFormatId = "text" | "numeric" | "compact";
+/** Formatos de data que a pessoa pode escolher: "30 de nov", "30/11/2026" e "30/11". */
+export const DATE_FORMAT_IDS: DateFormatId[] = ["text", "numeric", "compact"];
+
+export function formatDateKey(value: string, format: DateFormatId = "text") {
   if (!value) return "Sem data";
-  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  const key = value.slice(0, 10);
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (parts && format === "numeric") return `${parts[3]}/${parts[2]}/${parts[1]}`;
+  if (parts && format === "compact") return `${parts[3]}/${parts[2]}`;
+  const date = new Date(`${key}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(date).replace(".", "");
+}
+
+// O formato escolhido vale para o app todo: o provedor dos dados atualiza este valor quando a preferência muda.
+let currentDateFormat: DateFormatId = "text";
+export function setDateFormat(format: DateFormatId) { currentDateFormat = format; }
+
+export function displayDate(value: string) {
+  return formatDateKey(value, currentDateFormat);
+}
+
+/** Soma (ou tira) dias de uma data AAAA-MM-DD, sem se perder com horário de verão. */
+export function shiftDateKey(key: string, days: number) {
+  const date = new Date(`${key.slice(0, 10)}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return localDateKey(date);
+}
+
+/** Quantos dias vão de uma data até a outra (negativo se a segunda for anterior). */
+export function daysBetweenKeys(from: string, to: string) {
+  const [fy, fm, fd] = from.slice(0, 10).split("-").map(Number);
+  const [ty, tm, td] = to.slice(0, 10).split("-").map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
 }
 
 export function createId() {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, dayInMonth, duplicateTransaction, monthLabel } from "../lib/finance-extra";
+import { addMonths, changeTransactionDate, dayInMonth, duplicateTransaction, monthLabel } from "../lib/finance-extra";
+import { daysBetweenKeys, formatDateKey, shiftDateKey } from "../lib/format";
 import { normalizeCreatedAt, normalizePlace } from "../lib/transaction-fields";
 import type { Transaction } from "../lib/app-data";
 
@@ -82,5 +83,49 @@ describe("dados salvos com estabelecimento e data de criação", () => {
     expect(normalizeCreatedAt("ontem")).toBeUndefined();
     expect(normalizeCreatedAt(123)).toBeUndefined();
     expect(normalizeCreatedAt("")).toBeUndefined();
+  });
+});
+
+describe("mudar a data de um movimento", () => {
+  const t: Transaction = { ...base, date: "2026-11-30", dueDate: "2026-12-05" };
+  it("outro mês: mantém o dia (ou o último dia) e o vencimento anda os mesmos meses", () => {
+    expect(changeTransactionDate(t, { kind: "month", month: "2027-02" })).toEqual({ date: "2027-02-28", dueDate: "2027-03-05" });
+    expect(changeTransactionDate(t, { kind: "month", month: "2026-10" })).toEqual({ date: "2026-10-30", dueDate: "2026-11-05" });
+  });
+  it("data exata: o vencimento anda o mesmo número de dias", () => {
+    expect(changeTransactionDate(t, { kind: "date", date: "2026-12-05" })).toEqual({ date: "2026-12-05", dueDate: "2026-12-10" });
+    expect(changeTransactionDate(t, { kind: "date", date: "2026-11-25" })).toEqual({ date: "2026-11-25", dueDate: "2026-11-30" });
+  });
+  it("somar dias: para frente e para trás, virando mês e ano", () => {
+    expect(changeTransactionDate(t, { kind: "days", days: 7 })).toEqual({ date: "2026-12-07", dueDate: "2026-12-12" });
+    expect(changeTransactionDate(t, { kind: "days", days: -30 })).toEqual({ date: "2026-10-31", dueDate: "2026-11-05" });
+    expect(changeTransactionDate({ ...t, date: "2026-12-30", dueDate: "" }, { kind: "days", days: 3 })).toEqual({ date: "2027-01-02", dueDate: "" });
+  });
+  it("sem vencimento continua sem vencimento", () => {
+    expect(changeTransactionDate({ ...t, dueDate: "" }, { kind: "date", date: "2026-12-01" }).dueDate).toBe("");
+  });
+  it("não altera o movimento original", () => {
+    changeTransactionDate(t, { kind: "days", days: 10 });
+    expect(t.date).toBe("2026-11-30");
+  });
+});
+
+describe("datas: formato e contas com dias", () => {
+  it("escreve a data nos três formatos", () => {
+    expect(formatDateKey("2026-11-30", "text")).toBe("30 de nov");
+    expect(formatDateKey("2026-11-05", "numeric")).toBe("05/11/2026");
+    expect(formatDateKey("2026-11-05", "compact")).toBe("05/11");
+    expect(formatDateKey("2026-11-05T10:00:00.000Z", "numeric")).toBe("05/11/2026");
+  });
+  it("data vazia ou estranha não quebra", () => {
+    expect(formatDateKey("", "numeric")).toBe("Sem data");
+    expect(formatDateKey("lixo", "numeric")).toBe("lixo");
+  });
+  it("soma dias e conta a distância entre datas", () => {
+    expect(shiftDateKey("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftDateKey("2026-03-01", -1)).toBe("2026-02-28");
+    expect(daysBetweenKeys("2026-11-30", "2026-12-05")).toBe(5);
+    expect(daysBetweenKeys("2026-12-05", "2026-11-30")).toBe(-5);
+    expect(daysBetweenKeys("2026-01-01", "2027-01-01")).toBe(365);
   });
 });

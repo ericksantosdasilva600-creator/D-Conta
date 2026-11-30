@@ -1,6 +1,6 @@
 import { iconFor } from "@/lib/themes";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, Card, ChoiceChips, EmptyState, Header, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { TransactionForm } from "@/components/TransactionForm";
@@ -9,7 +9,9 @@ import { BudgetPanel } from "@/components/BudgetPanel";
 import { CreditCardPanel, DebtsPanel, GoalsPanel, ImportPanel, MonthSummaryPanel, RecurringBillsPanel } from "@/components/FinanceExtras";
 import { TransactionDetail } from "@/components/TransactionDetail";
 import { MonthPicker } from "@/components/MonthPicker";
-import { addMonths, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid } from "@/lib/finance-extra";
+import { BulkDateModal } from "@/components/BulkDateModal";
+import { SimulationPanel } from "@/components/SimulationPanel";
+import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, type DateChange } from "@/lib/finance-extra";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
@@ -21,6 +23,8 @@ type DateWindow = "all" | "7" | "30";
 
 export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } = {}) {
   const { data, updateData, loading } = useAppData();
+  const { width: screenWidth } = useWindowDimensions();
+  const wideScreen = screenWidth >= 1024;
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
@@ -40,6 +44,10 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState<Transaction | null>(null);
+  // Selecionar vários movimentos para mudar a data (ou copiar para outro mês) de todos de uma vez.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulk, setBulk] = useState<"move" | "copy" | null>(null);
   const hasTrip = useMemo(() => data.transactions.some((item) => item.scope === "trip"), [data.transactions]);
   const previousAutoCreate = useRef(false);
 
@@ -122,6 +130,41 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
     showToast("Movimento removido.");
   };
 
+  // Só conta o que está na lista agora: se a pessoa mudou o mês ou o filtro, o que sumiu da tela não entra.
+  const selectedItems = filtered.filter((item) => selected.includes(item.id));
+  const toggleSelected = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const stopSelecting = () => { setSelecting(false); setSelected([]); setBulk(null); };
+  const allListedSelected = filtered.length > 0 && selectedItems.length === filtered.length;
+
+  const applyBulk = (change: DateChange) => {
+    if (!bulk || !selectedItems.length) return;
+    const ids = new Set(selectedItems.map((item) => item.id));
+    let updated: typeof data;
+    let targetMonth = month;
+    if (bulk === "move") {
+      const transactions = data.transactions.map((item) => ids.has(item.id) ? { ...item, ...changeTransactionDate(item, change) } : item);
+      updated = { ...data, transactions };
+      // Conta fixa: o "Paga" depende do mês do vencimento, então confere o mês de antes e o de depois.
+      selectedItems.forEach((before) => {
+        const after = transactions.find((item) => item.id === before.id);
+        updated = syncBillPaid(updated, before.recurringBillId, before.dueDate?.slice(0, 7));
+        updated = syncBillPaid(updated, after?.recurringBillId, after?.dueDate?.slice(0, 7));
+      });
+      targetMonth = (transactions.find((item) => item.id === selectedItems[0].id)?.date ?? "").slice(0, 7) || month;
+    } else {
+      const copyMonth = change.kind === "month" ? change.month : month;
+      const copies = selectedItems.map((item) => duplicateTransaction(item, copyMonth));
+      updated = { ...data, transactions: [...copies, ...data.transactions] };
+      targetMonth = copyMonth;
+    }
+    updateData(() => updated);
+    void refreshLocalNotifications(updated);
+    const count = selectedItems.length;
+    if (!allMonths) setMonth(targetMonth);
+    stopSelecting();
+    showToast(bulk === "move" ? `${count} ${count === 1 ? "movimento mudou" : "movimentos mudaram"} de data.` : `${count} ${count === 1 ? "movimento duplicado" : "movimentos duplicados"} em ${monthLabel(targetMonth)}.`);
+  };
+
   const togglePaid = (transaction: Transaction) => {
     const transactions = data.transactions.map((item) => item.id === transaction.id ? { ...item, paid: !item.paid } : item);
     // Pagamento de conta fixa: pendente tira o "Paga" da conta naquele mês, pago coloca de volta.
@@ -132,16 +175,18 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   };
 
   return (
+    <View style={{ flex: 1 }}>
     <Page>
       <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Seu dinheiro, com clareza." : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} />
       <OfflineBanner />
       <StorageBanner />
-      <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Importar"]} selected={section} onSelect={setSection} />
+      <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Simulação", "Importar"]} selected={section} onSelect={setSection} />
       {section === "Contas fixas" ? <RecurringBillsPanel onToast={showToast} /> : null}
       {section === "Cartão" ? <CreditCardPanel /> : null}
       {section === "Metas" ? <GoalsPanel onToast={showToast} /> : null}
       {section === "Dívidas" ? <DebtsPanel onToast={showToast} /> : null}
       {section === "Resumo do mês" ? <MonthSummaryPanel /> : null}
+      {section === "Simulação" ? <SimulationPanel onToast={showToast} /> : null}
       {section === "Importar" ? <ImportPanel onToast={showToast} /> : null}
       {section === "Movimentos" ? <>
       {hasTrip ? <ChoiceChips values={["Pessoal", "Viagem"]} selected={scope === "personal" ? "Pessoal" : "Viagem"} onSelect={(value) => { setScope(value === "Viagem" ? "trip" : "personal"); setFilterCategory("Todas categorias"); }} /> : null}
@@ -187,11 +232,17 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
         <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar local, categoria…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar movimentos financeiros" style={searchInput} returnKeyType="search" />{query ? <Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" onPress={() => setQuery("")}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : <View style={{ width: 18 }} />}</View>
         <View style={{ gap: 9 }}>
           <ChoiceChips values={["Tudo", "Despesas", "Receitas", "Pendentes"]} selected={filterKind === "all" ? "Tudo" : filterKind === "expense" ? "Despesas" : filterKind === "income" ? "Receitas" : "Pendentes"} onSelect={(value) => setFilterKind(value === "Despesas" ? "expense" : value === "Receitas" ? "income" : value === "Pendentes" ? "pending" : "all")} />
-          <Pressable onPress={() => setMoreFilters((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: moreFilters }} style={moreFiltersBtn}>
-            <MaterialCommunityIcons name="tune-variant" size={17} color={C.greenDark} />
-            <Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{moreFilters ? "Esconder filtros" : `Mais filtros${advancedFilterCount ? ` (${advancedFilterCount} ativos)` : ""}`}</Text>
-            <MaterialCommunityIcons name={moreFilters ? "chevron-up" : "chevron-down"} size={17} color={C.greenDark} />
-          </Pressable>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            <Pressable onPress={() => setMoreFilters((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: moreFilters }} style={moreFiltersBtn}>
+              <MaterialCommunityIcons name="tune-variant" size={17} color={C.greenDark} />
+              <Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{moreFilters ? "Esconder filtros" : `Mais filtros${advancedFilterCount ? ` (${advancedFilterCount} ativos)` : ""}`}</Text>
+              <MaterialCommunityIcons name={moreFilters ? "chevron-up" : "chevron-down"} size={17} color={C.greenDark} />
+            </Pressable>
+            {filtered.length ? <Pressable onPress={() => (selecting ? stopSelecting() : setSelecting(true))} accessibilityRole="button" accessibilityState={{ selected: selecting }} accessibilityLabel={selecting ? "Sair da seleção" : "Selecionar vários movimentos para mudar a data"} style={[moreFiltersBtn, selecting ? { backgroundColor: C.blueText } : null]}>
+              <MaterialCommunityIcons name={selecting ? "close" : "checkbox-multiple-marked-outline"} size={17} color={selecting ? "#FFFFFF" : C.greenDark} />
+              <Text style={{ color: selecting ? "#FFFFFF" : C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{selecting ? "Sair da seleção" : "Selecionar"}</Text>
+            </Pressable> : null}
+          </View>
           {moreFilters ? <>
             {allMonths ? <ChoiceChips values={["Qualquer data", "7 dias", "30 dias"]} selected={dateWindow === "all" ? "Qualquer data" : `${dateWindow} dias`} onSelect={(value) => setDateWindow(value === "7 dias" ? "7" : value === "30 dias" ? "30" : "all")} /> : null}
             {categoryOptions.length > 1 ? <ChoiceChips values={categoryOptions} selected={filterCategory} onSelect={setFilterCategory} /> : null}
@@ -199,7 +250,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
             <ChoiceChips values={["Todas prioridades", "Alta", "Média", "Baixa"]} selected={filterPriority === "all" ? "Todas prioridades" : PRIORITY_LABELS[filterPriority]} onSelect={(value) => setFilterPriority(value === "Alta" ? "high" : value === "Média" ? "medium" : value === "Baixa" ? "low" : "all")} />
           </> : null}
         </View>
-        {loading ? <View style={{ padding: 28, alignItems: "center" }}><Text style={mutedText}>Carregando seus movimentos…</Text></View> : filtered.length ? <View style={{ gap: 10 }}>{filtered.map((item) => <TransactionRow key={item.id} transaction={item} currency={data.currency} onPress={() => setViewingId(item.id)} onTogglePaid={() => togglePaid(item)} />)}</View> : <Card><EmptyState icon="receipt-text-outline" title={hasActiveFilters ? "Nada encontrado" : "Mês sem movimentos"} description={hasActiveFilters ? "Experimente mudar a pesquisa ou os filtros." : "Registre um movimento ou duplique um de outro mês: toque nele e depois nos 3 pontinhos."} action={hasActiveFilters ? undefined : <PrimaryButton title="Novo movimento" icon="plus" onPress={openNew} />} /></Card>}
+        {loading ? <View style={{ padding: 28, alignItems: "center" }}><Text style={mutedText}>Carregando seus movimentos…</Text></View> : filtered.length ? <View style={{ gap: 10 }}>{filtered.map((item) => <TransactionRow key={item.id} transaction={item} currency={data.currency} selecting={selecting} selected={selected.includes(item.id)} onPress={() => selecting ? toggleSelected(item.id) : setViewingId(item.id)} onTogglePaid={() => togglePaid(item)} />)}</View> : <Card><EmptyState icon="receipt-text-outline" title={hasActiveFilters ? "Nada encontrado" : "Mês sem movimentos"} description={hasActiveFilters ? "Experimente mudar a pesquisa ou os filtros." : "Registre um movimento ou duplique um de outro mês: toque nele e depois nos 3 pontinhos."} action={hasActiveFilters ? undefined : <PrimaryButton title="Novo movimento" icon="plus" onPress={openNew} />} /></Card>}
       </View>
       <View style={{ gap: 12 }}><SectionTitle title={scope === "personal" ? "Visão financeira" : "Visão da viagem"} /><FinanceCharts transactions={visibleTransactions} currency={data.currency} /></View>
       <BudgetPanel scope={scope} transactions={visibleTransactions} currency={data.currency} month={allMonths ? monthKey() : month} />
@@ -215,17 +266,35 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
       <AppModal visible={Boolean(deleting)} title="Remover movimento?" subtitle="Esta ação não pode ser desfeita." onClose={() => setDeleting(null)} footer={<View style={{ gap: 9 }}><PrimaryButton title="Manter movimento" tone="light" onPress={() => setDeleting(null)} /><PrimaryButton title="Remover" tone="ink" onPress={removeTransaction} icon="delete-outline" /></View>}>
         <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 14, lineHeight: 21 }}>{deleting?.merchant} · {deleting ? money(deleting.amount, data.currency) : ""}</Text>
       </AppModal>
+      {bulk ? <BulkDateModal purpose={bulk} items={selectedItems} defaultMonth={addMonths(month, 1)} onApply={applyBulk} onClose={() => setBulk(null)} /> : null}
     </Page>
+    {/* Barra de ações da seleção: no pé da tela, centralizada. No celular deixa folga à direita para o botão +;
+        no computador sobe um pouco para não ficar por cima do aviso "Salvo neste aparelho". */}
+    {selecting ? <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: wideScreen ? 76 : 12, alignItems: "center", paddingLeft: 14, paddingRight: wideScreen ? 14 : 84 }}>
+    <View style={[selectBar, { position: "relative", left: undefined, right: undefined, bottom: undefined, width: "100%", maxWidth: 880 }]} accessibilityRole="toolbar" accessibilityLabel="Ações para os movimentos escolhidos">
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <Text accessibilityLiveRegion="polite" style={selectCount}>{selectedItems.length === 0 ? "Toque nos movimentos" : `${selectedItems.length} ${selectedItems.length === 1 ? "escolhido" : "escolhidos"}`}</Text>
+        <Pressable onPress={() => setSelected(allListedSelected ? [] : filtered.map((item) => item.id))} accessibilityRole="button" style={selectLink}><Text style={selectLinkText}>{allListedSelected ? "Limpar" : "Escolher todos"}</Text></Pressable>
+      </View>
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        <Pressable onPress={() => setBulk("move")} disabled={!selectedItems.length} accessibilityRole="button" style={[selectBtn, { backgroundColor: C.green, opacity: selectedItems.length ? 1 : 0.45 }]}><MaterialCommunityIcons name="calendar-edit" size={17} color="#FFFFFF" /><Text style={[selectBtnText, { color: "#FFFFFF" }]}>Mudar data</Text></Pressable>
+        <Pressable onPress={() => setBulk("copy")} disabled={!selectedItems.length} accessibilityRole="button" style={[selectBtn, { backgroundColor: C.greenSoft, opacity: selectedItems.length ? 1 : 0.45 }]}><MaterialCommunityIcons name="content-copy" size={17} color={C.greenDark} /><Text style={[selectBtnText, { color: C.greenDark }]}>Duplicar</Text></Pressable>
+        <Pressable onPress={stopSelecting} accessibilityRole="button" style={selectBtn}><Text style={[selectBtnText, { color: C.muted }]}>Cancelar</Text></Pressable>
+      </View>
+    </View>
+    </View> : null}
+    </View>
   );
 }
 
-function TransactionRow({ transaction, currency, onPress, onTogglePaid }: { transaction: Transaction; currency: string; onPress: () => void; onTogglePaid: () => void }) {
+function TransactionRow({ transaction, currency, onPress, onTogglePaid, selecting = false, selected = false }: { transaction: Transaction; currency: string; onPress: () => void; onTogglePaid: () => void; selecting?: boolean; selected?: boolean }) {
   const countdown = transaction.kind === "expense" && !transaction.paid ? daysUntil(transaction.dueDate) : null;
   const dueLabel = countdown === null ? "" : countdown < 0 ? `Atrasada há ${Math.abs(countdown)} d` : countdown === 0 ? "Vence hoje" : countdown === 1 ? "Vence amanhã" : `Vence em ${countdown} d`;
   const dueTone = countdown !== null && countdown <= 2 ? "coral" : "amber";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${transaction.kind === "expense" ? "Despesa" : "Receita"} ${transaction.merchant}, ${money(transaction.amount, currency)}, categoria ${transaction.category}${transaction.place ? `, em ${transaction.place}` : ""}. Toque para ver os detalhes.`} style={({ pressed }) => [rowCard, { opacity: pressed ? 0.82 : 1 }]}>
+    <Pressable onPress={onPress} accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: selected } : undefined} accessibilityLabel={`${transaction.kind === "expense" ? "Despesa" : "Receita"} ${transaction.merchant}, ${money(transaction.amount, currency)}, categoria ${transaction.category}${transaction.place ? `, em ${transaction.place}` : ""}. ${selecting ? (selected ? "Escolhido. Toque para tirar." : "Toque para escolher.") : "Toque para ver os detalhes."}`} style={({ pressed }) => [rowCard, selected ? { borderColor: C.blue, backgroundColor: C.blueSoft, borderWidth: 2 } : null, { opacity: pressed ? 0.82 : 1 }]}>
       <View style={rowTop}>
+        {selecting ? <MaterialCommunityIcons name={selected ? "checkbox-marked" : "checkbox-blank-outline"} size={24} color={selected ? C.blueText : C.muted} /> : null}
         <View style={[rowIcon, { backgroundColor: transaction.kind === "expense" ? C.blueSoft : C.greenSoft }]}><MaterialCommunityIcons name={iconFor(transaction.icon, `${transaction.merchant} ${transaction.category}`, transaction.kind === "expense" ? "arrow-top-right" : "arrow-bottom-left") as "arrow-top-right"} size={19} color={transaction.kind === "expense" ? C.blue : C.green} /></View>
         <View style={{ flex: 1, gap: 3, minWidth: 0 }}><Text numberOfLines={1} style={merchantStyle}>{transaction.merchant}</Text><Text numberOfLines={2} style={rowMeta}>{[transaction.place, transaction.category, displayDate(transaction.date)].filter(Boolean).join(" · ")}</Text></View>
         <View style={{ alignItems: "flex-end", gap: 5 }}><Text style={[amountNumber, { color: transaction.kind === "expense" ? C.blueDark : C.greenDark }]}>{transaction.kind === "expense" ? "−" : "+"}{money(transaction.amount, currency)}</Text><PriorityTag priority={transaction.priority} /></View>
@@ -238,8 +307,8 @@ function TransactionRow({ transaction, currency, onPress, onTogglePaid }: { tran
           {transaction.installment ? <Tag label={`Parcela ${transaction.installment}`} tone="muted" /> : null}
           {transaction.receiptUri ? <Tag label="Recibo" tone="blue" icon="receipt" /> : null}
         </View>
-        {transaction.kind === "expense" ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={`${transaction.paid ? "Marcar como pendente" : "Marcar como paga"}: ${transaction.merchant || "despesa"}`} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : null}
-        <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} style={{ marginLeft: 2 }} />
+        {transaction.kind === "expense" && !selecting ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={`${transaction.paid ? "Marcar como pendente" : "Marcar como paga"}: ${transaction.merchant || "despesa"}`} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : null}
+        {selecting ? null : <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} style={{ marginLeft: 2 }} />}
       </View>
       {transaction.notes ? <Text numberOfLines={2} style={{ color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 18 }}>{transaction.notes}</Text> : null}
     </Pressable>
@@ -270,3 +339,9 @@ const monthBar = { flexDirection: "row" as const, alignItems: "center" as const,
 const monthArrow = { width: 40, height: 42, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center" as const, justifyContent: "center" as const };
 const monthPill = { flex: 1, minHeight: 42, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 8, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)" };
 const monthNameText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 15, fontWeight: "800" as const, flexShrink: 1 };
+const selectBar = { position: "absolute" as const, left: 14, right: 84, bottom: 12, backgroundColor: C.surface, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 10, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 };
+const selectCount = { color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "800" as const, flexShrink: 1 };
+const selectLink = { paddingVertical: 4, paddingHorizontal: 4 };
+const selectLinkText = { color: C.blueText, fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };
+const selectBtn = { minHeight: 42, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 14, borderRadius: 13 };
+const selectBtnText = { fontFamily: SANS, fontSize: 14, fontWeight: "800" as const };
