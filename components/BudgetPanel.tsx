@@ -6,11 +6,12 @@ import { useAppData, EXPENSE_CATEGORIES, type FinanceScope, type MonthlyBudget, 
 import { C, SANS } from "@/lib/design";
 import { createId, localDateKey, money, parseAmount } from "@/lib/format";
 
-type BudgetPanelProps = { scope: FinanceScope; transactions: Transaction[]; currency: string };
+type BudgetPanelProps = { scope: FinanceScope; transactions: Transaction[]; currency: string; month?: string };
 
-export function BudgetPanel({ scope, transactions, currency }: BudgetPanelProps) {
+export function BudgetPanel({ scope, transactions, currency, month: monthProp }: BudgetPanelProps) {
   const { data, updateData } = useAppData();
-  const month = localDateKey().slice(0, 7);
+  // O planejamento segue o mês escolhido na tela de Finanças (por padrão, o mês atual).
+  const month = monthProp ?? localDateKey().slice(0, 7);
   const [editing, setEditing] = useState<MonthlyBudget | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);

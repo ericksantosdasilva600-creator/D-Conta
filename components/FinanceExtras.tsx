@@ -338,7 +338,7 @@ export function ImportPanel({ onToast }: { onToast: (message: string) => void })
   };
   const fresh = (rows ?? []).filter((r) => !existing.has(`${r.date}|${r.amount.toFixed(2)}|${r.description.toLowerCase()}`));
   const confirm = () => {
-    const items: Transaction[] = fresh.map((r) => ({ id: createId(), kind: r.kind, amount: r.amount, merchant: r.description, category: r.category, date: r.date, dueDate: "", paid: true, priority: "medium", notes: "Importado do extrato", receiptUri: "", scope: "personal", account }));
+    const items: Transaction[] = fresh.map((r) => ({ id: createId(), kind: r.kind, amount: r.amount, merchant: r.description, category: r.category, date: r.date, dueDate: "", paid: true, priority: "medium", notes: "Importado do extrato", receiptUri: "", scope: "personal", account, createdAt: new Date().toISOString() }));
     updateData((c) => ({ ...c, transactions: [...items, ...c.transactions] }));
     onToast(`${items.length} movimentos importados.`); setRows(null);
   };

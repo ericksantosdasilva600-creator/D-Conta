@@ -89,7 +89,7 @@ export function payBill(data: AppData, bill: RecurringBill, month = monthKey()):
   const transaction: Transaction = {
     id: createId(), kind: "expense", amount: bill.amount, merchant: bill.name, category: bill.category,
     date: today, dueDate: dayInMonth(month, bill.dueDay), paid: true, priority: "medium", notes: "Conta fixa",
-    receiptUri: "", scope: "personal", account: bill.account, recurringBillId: bill.id,
+    receiptUri: "", scope: "personal", account: bill.account, recurringBillId: bill.id, createdAt: new Date().toISOString(),
   };
   return {
     ...data,
@@ -303,4 +303,35 @@ export function monthSummary(data: AppData, month: string) {
   }
   const tasksDone = data.tasks.filter((t) => t.status === "done" && localDayOf(t.updatedAt).startsWith(month)).length;
   return { income, expense, balance: income - expense, categories: [...byCategory.entries()].sort((a, b) => b[1] - a[1]), habitRate: planned ? done / planned : null, tasksDone, count: inMonth.length };
+}
+
+const monthDiff = (from: string, to: string) => {
+  const [fy, fm] = from.split("-").map(Number);
+  const [ty, tm] = to.split("-").map(Number);
+  return (ty - fy) * 12 + (tm - fm);
+};
+
+/**
+ * Cópia de um movimento para outro mês: mesmo dia (ou o último dia do mês, se ele não existir lá)
+ * e o vencimento anda junto. Não leva recibo, parcela nem ligação com conta fixa.
+ * Despesa copiada para uma data futura nasce como pendente.
+ */
+export function duplicateTransaction(t: Transaction, targetMonth: string, now = new Date()): Transaction {
+  const {
+    receiptId: _receiptId, receiptPendingBase64: _receiptPending, receiptMimeType: _receiptMime,
+    installment: _installment, installmentGroup: _installmentGroup, recurringBillId: _recurring, ...rest
+  } = t;
+  void [_receiptId, _receiptPending, _receiptMime, _installment, _installmentGroup, _recurring];
+  const delta = monthDiff(t.date.slice(0, 7), targetMonth);
+  const date = dayInMonth(targetMonth, Number(t.date.slice(8, 10)) || 1);
+  const dueDate = t.dueDate ? dayInMonth(addMonths(t.dueDate.slice(0, 7), delta), Number(t.dueDate.slice(8, 10)) || 1) : "";
+  return {
+    ...rest,
+    id: createId(),
+    date,
+    dueDate,
+    paid: t.kind === "income" ? true : date > localDateKey(now) ? false : t.paid,
+    receiptUri: "",
+    createdAt: now.toISOString(),
+  };
 }

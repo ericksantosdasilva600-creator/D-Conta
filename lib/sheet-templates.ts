@@ -82,12 +82,12 @@ export const TEMPLATES: { id: TemplateId; name: string; detail: string; icon: st
 /** Aba só de leitura com os lançamentos de Finanças (só aparece quando a pessoa liga a opção). */
 export const FINANCE_TAB_ID = "financas-lancamentos";
 export function financeTab(transactions: Transaction[]): SheetTab {
-  const rows: Row[] = [["Data", "Descrição", "Categoria", "Tipo", "Valor"]];
+  const rows: Row[] = [["Data", "O que foi", "Estabelecimento", "Categoria", "Tipo", "Valor"]];
   const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1500);
   for (const t of sorted) {
     const [y, m, d] = t.date.split("-");
-    rows.push([{ v: y && m && d ? `${d}/${m}/${y}` : t.date, fmt: "date" }, { v: t.merchant, fmt: "text" }, { v: t.category, fmt: "text" }, t.kind === "income" ? "Entrada" : "Saída", { v: String(t.kind === "income" ? t.amount : -t.amount).replace(".", ","), fmt: "brl" }]);
+    rows.push([{ v: y && m && d ? `${d}/${m}/${y}` : t.date, fmt: "date" }, { v: t.merchant, fmt: "text" }, { v: t.place ?? "", fmt: "text" }, { v: t.category, fmt: "text" }, t.kind === "income" ? "Entrada" : "Saída", { v: String(t.kind === "income" ? t.amount : -t.amount).replace(".", ","), fmt: "brl" }]);
   }
-  const tab = build("Lançamentos", rows, { A: 100, B: 180, C: 130, D: 80, E: 110 }, { headerBg: "blue" });
+  const tab = build("Lançamentos", rows, { A: 100, B: 170, C: 170, D: 130, E: 80, F: 110 }, { headerBg: "blue" });
   return { ...tab, id: FINANCE_TAB_ID };
 }
