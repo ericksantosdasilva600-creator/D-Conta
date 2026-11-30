@@ -25,17 +25,18 @@ const BINDER_TABS: { path: string; label: string; icon: Icon; pillar: Pillar }[]
   { path: "/habits", label: "Hábitos & Saúde", icon: "heart-pulse", pillar: "routine" },
   { path: "/tasks", label: "Tarefas", icon: "checkbox-marked-circle-outline", pillar: "tasks" },
   { path: "/notes", label: "Anotações", icon: "note-text-outline", pillar: "notes" },
-  { path: "/insights", label: "Gráficos", icon: "chart-box-outline", pillar: "money" },
+  { path: "/planilha", label: "Planilha", icon: "table-large", pillar: "money" },
 ];
 /** Atalhos menores, à direita das abas. */
 const UTILITY_LINKS: { path: string; label: string; icon: Icon }[] = [
+  { path: "/insights", label: "Gráficos", icon: "chart-box-outline" },
   { path: "/reminders", label: "Lembretes", icon: "bell-outline" },
   { path: "/plans", label: "Dá Conta Pro", icon: "star-four-points-outline" },
   { path: "/support", label: "Ajuda e feedback", icon: "lifebuoy" },
   { path: "/settings", label: "Configurações", icon: "cog-outline" },
 ];
 /** Rotas que ficam dentro de "Mais" no celular: a aba Mais aparece ativa nelas. */
-const MORE_PATHS = ["/more", "/notes", "/insights", "/reminders", "/plans", "/support", "/settings"];
+const MORE_PATHS = ["/more", "/notes", "/planilha", "/insights", "/reminders", "/plans", "/support", "/settings"];
 
 const isActive = (path: string, pathname: string) => path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
 
@@ -79,6 +80,7 @@ export default function TabLayout() {
     <Tabs.Screen name="tasks" options={{ title: "Tarefas", tabBarActiveTintColor: PILLARS.tasks.text, tabBarIcon: tabIcon("checkbox-marked-circle-outline", "tasks") }} />
     <Tabs.Screen name="more" options={{ title: "Mais", tabBarActiveTintColor: C.ink, tabBarLabelStyle: { fontSize: 11, fontWeight: "700", marginTop: 2, color: inMore ? C.ink : C.muted }, tabBarIcon: tabIcon("dots-horizontal-circle-outline", "neutral", inMore) }} />
     <Tabs.Screen name="notes" options={{ href: null }} />
+    <Tabs.Screen name="planilha" options={{ href: null }} />
     <Tabs.Screen name="settings" options={{ href: null }} />
     <Tabs.Screen name="reminders" options={{ href: null }} />
     <Tabs.Screen name="plans" options={{ href: null }} />
