@@ -1,19 +1,21 @@
 import { habitStreak } from "@/lib/habit-streak";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, Card, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner } from "@/components/app-ui";
-import { useAppData } from "@/lib/app-data";
+import { useAppData, type RecurringBill } from "@/lib/app-data";
 import { PhraseCapture, QuickAddModal } from "@/components/QuickAdd";
 import { OverdueBanner, SecondBrainModal } from "@/components/SecondBrain";
 import { greeting, tipFor } from "@/lib/brand";
 import { useOptionalSupabaseSync } from "@/lib/supabase-sync";
 import { hasDemoData, removeDemoData } from "@/lib/demo-data";
-import { addMonths, billStatus, cardInvoices, markTransactionPaid, monthKey, payBill, shownAsBill } from "@/lib/finance-extra";
+import { addMonths, billStatus, cardInvoices, markTransactionPaid, paidMessage, payBill, payBillUndoable, setTransactionPaid, shownAsBill } from "@/lib/finance-extra";
 import { C, SANS } from "@/lib/design";
-import { daysUntil, displayDate, localDateKey, money } from "@/lib/format";
+import { createId, daysUntil, displayDate, localDateKey, money } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { useNow } from "@/lib/web-effects";
+import { dayLabel } from "@/lib/today";
 import { AnimatedProgress, Pop } from "@/components/motion";
 
 const readFlag = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -41,7 +43,8 @@ export function DashboardScreen() {
   const [accountNudgeHidden, setAccountNudgeHidden] = useState(() => readFlag("nyvo.account-nudge") !== null);
   const recordCount = data.transactions.length + data.tasks.length + data.notes.length + data.healthLogs.length + Object.values(data.completedByDate).reduce((n, l) => n + l.length, 0);
   const showAccountNudge = !accountNudgeHidden && cloud !== null && !cloud.session && cloud.status === "signed_out" && recordCount >= 3;
-  const today = localDateKey();
+  const now = useNow();
+  const today = localDateKey(now);
   const month = today.slice(0, 7);
   const personalThisMonth = data.transactions.filter((item) => item.scope === "personal" && item.date.startsWith(month));
   const monthlyBalance = personalThisMonth.reduce((sum, item) => sum + (item.kind === "income" ? item.amount : -item.amount), 0);
@@ -50,11 +53,23 @@ export function DashboardScreen() {
   const completed = data.completedByDate[today] ?? [];
   const openTasks = data.tasks.filter((task) => task.status !== "done");
   const tasksDue = openTasks.filter((task) => task.dueDate && task.dueDate <= today).length;
-  const rawDateLabel = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  const dueItems = useMemo(() => {
+  const rawDateLabel = dayLabel(now);
+  const dueItems = (() => {
     const items: { key: string; title: string; detail: string; days: number; amount: number; onPay?: () => void }[] = [];
+    // Pagar mostra o que aconteceu com o saldo e deixa desfazer por alguns segundos.
+    const payWithUndo = (bill: RecurringBill, month: string) => {
+      const newId = createId();
+      const result = payBillUndoable(data, bill, month, newId);
+      if (!result) return;
+      updateData((c) => payBill(c, bill, month, newId));
+      toast(result.message, "check-circle", 7000, { label: "Desfazer", onPress: () => updateData((c) => result.undo(c)) });
+    };
+    const payTransactionWithUndo = (id: string, name: string, amount: number) => {
+      updateData((c) => markTransactionPaid(c, id));
+      toast(paidMessage(name, amount, data.currency), "check-circle", 7000, { label: "Desfazer", onPress: () => updateData((c) => setTransactionPaid(c, id, false)) });
+    };
     // Olha este mês e o próximo: no fim do mês, a conta do dia 2 já aparece (como nos avisos).
-    const m0 = monthKey(), months = [m0, addMonths(m0, 1)];
+    const m0 = today.slice(0, 7), months = [m0, addMonths(m0, 1)];
     // Conta do mês passado que ficou sem pagar continua aparecendo como atrasada, mas só quando
     // há sinal de que ela já existia (algum mês anterior pago), para conta nova não surgir atrasada.
     const prev = addMonths(m0, -1);
@@ -63,23 +78,23 @@ export function DashboardScreen() {
       if (!bill.paidMonths.includes(prev) && bill.paidMonths.some((pm) => pm < prev)) {
         const st = billStatus(bill, prev);
         if (st.days < 0) prevShown.add(bill.id);
-        if (st.days < 0) items.push({ key: `bill-${bill.id}-${prev}`, title: bill.name, detail: "Conta fixa do mês passado", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, prev)); toast(`${bill.name} paga.`); } });
+        if (st.days < 0) items.push({ key: `bill-${bill.id}-${prev}`, title: bill.name, detail: "Conta fixa do mês passado", days: st.days, amount: bill.amount, onPay: () => payWithUndo(bill, prev) });
       }
       for (const m of months) {
         const st = billStatus(bill, m);
         if (st.paid || st.days > 5 || (m !== m0 && st.days < 0)) continue;
-        items.push({ key: `bill-${bill.id}-${m}`, title: bill.name, detail: "Conta fixa", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, m)); toast(`${bill.name} paga.`); } });
+        items.push({ key: `bill-${bill.id}-${m}`, title: bill.name, detail: "Conta fixa", days: st.days, amount: bill.amount, onPay: () => payWithUndo(bill, m) });
       }
     });
     data.transactions.filter((t) => t.kind === "expense" && !t.paid && t.dueDate && !shownAsBill(data.recurringBills, t, months) && !(t.recurringBillId && prevShown.has(t.recurringBillId) && t.dueDate.startsWith(prev))).forEach((t) => {
       const d = daysUntil(t.dueDate);
-      if (d !== null && d <= 5) items.push({ key: `tx-${t.id}`, title: t.merchant, detail: "Despesa pendente", days: d, amount: t.amount, onPay: () => { updateData((c) => markTransactionPaid(c, t.id)); toast("Despesa marcada como paga."); } });
+      if (d !== null && d <= 5) items.push({ key: `tx-${t.id}`, title: t.merchant, detail: "Despesa pendente", days: d, amount: t.amount, onPay: () => payTransactionWithUndo(t.id, t.merchant, t.amount) });
     });
     // A fatura que vence nos próximos dias costuma ser a que já fechou (mês anterior ao atual), então olha todas.
     const invoice = cardInvoices(data.transactions, data.creditCard).find((i) => { const d = daysUntil(i.dueDate); return i.total > 0 && d !== null && d >= 0 && d <= 7; });
     if (invoice) { const d = daysUntil(invoice.dueDate); if (d !== null) items.push({ key: "card", title: "Fatura do cartão", detail: `Vence ${displayDate(invoice.dueDate)}`, days: d, amount: invoice.total }); }
     return items.sort((a, b) => a.days - b.days);
-  }, [data.recurringBills, data.transactions, data.creditCard, updateData]);
+  })();
   const tasksToday = openTasks.filter((task) => task.dueDate && task.dueDate <= today).slice(0, 5);
   const studySoon = data.studyItems.filter((item) => !item.done && item.dueDate && (daysUntil(item.dueDate) ?? 99) <= 3).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3);
   const doneToday = plannedHabits.filter((h) => completed.includes(h.id)).length;
@@ -114,7 +129,7 @@ export function DashboardScreen() {
 
   return (
     <Page>
-      <Header eyebrow={`DÁ CONTA · ${dateLabel.toUpperCase()}`} title="Hoje." subtitle={data.profile.name ? `${greeting(data.profile.name)} O que importa agora, numa tela só.` : "O que importa agora, numa tela só."} right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
+      <Header eyebrow={`DÁ CONTA · ${dateLabel.toUpperCase()}`} title="Hoje." subtitle={data.profile.name ? `${greeting(data.profile.name, now)} O que importa agora, numa tela só.` : "O que importa agora, numa tela só."} right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
       <OfflineBanner />
       <StorageBanner />
       {hasDemoData(data) ? <Pressable onPress={() => { updateData((c) => removeDemoData(c)); showToast("Dados de exemplo removidos."); }} accessibilityRole="button" style={demoBanner}><MaterialCommunityIcons name="flask-outline" size={18} color="#80611E" /><Text style={{ flex: 1, color: "#80611E", fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Você está vendo dados de exemplo. Toque para remover e começar com os seus.</Text></Pressable> : null}

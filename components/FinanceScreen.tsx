@@ -11,7 +11,7 @@ import { TransactionDetail } from "@/components/TransactionDetail";
 import { MonthPicker } from "@/components/MonthPicker";
 import { BulkDateModal } from "@/components/BulkDateModal";
 import { SimulationPanel } from "@/components/SimulationPanel";
-import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, type DateChange } from "@/lib/finance-extra";
+import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, setTransactionPaid, paidMessage, type DateChange } from "@/lib/finance-extra";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
@@ -166,12 +166,16 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   };
 
   const togglePaid = (transaction: Transaction) => {
-    const transactions = data.transactions.map((item) => item.id === transaction.id ? { ...item, paid: !item.paid } : item);
+    const nextPaid = !transaction.paid;
     // Pagamento de conta fixa: pendente tira o "Paga" da conta naquele mês, pago coloca de volta.
-    const updated = syncBillPaid({ ...data, transactions }, transaction.recurringBillId, transaction.dueDate?.slice(0, 7));
+    const updated = setTransactionPaid(data, transaction.id, nextPaid);
     updateData(() => updated);
     void refreshLocalNotifications(updated);
-    showToast(transaction.paid ? "Despesa marcada como pendente." : "Despesa paga; os lembretes foram atualizados.");
+    const name = transaction.merchant || "Despesa";
+    toast(nextPaid ? paidMessage(name, transaction.amount, data.currency) : `${name} voltou para pendente.`, "check-circle", 7000, {
+      label: "Desfazer",
+      onPress: () => { updateData((c) => setTransactionPaid(c, transaction.id, !nextPaid)); void refreshLocalNotifications(setTransactionPaid(updated, transaction.id, !nextPaid)); },
+    });
   };
 
   return (

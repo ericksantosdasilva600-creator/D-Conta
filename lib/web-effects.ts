@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { AppData } from "@/lib/app-data";
 import { eventsBetween } from "@/lib/reminders";
+import { msUntilNextChange, periodKey } from "@/lib/today";
 
 /** "auto" acompanha o modo escuro do aparelho (e muda junto se a pessoa trocar com o app aberto). */
 export function useSystemDark() {
@@ -100,4 +101,27 @@ export function useReminderScheduler(data: AppData, onFire: (title: string, body
     document.addEventListener("visibilitychange", onVisible);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); };
   }, [ready]);
+}
+
+/**
+ * A hora de agora, atualizada sozinha na virada do dia e quando a saudação troca (5h, 12h, 18h),
+ * e quando a pessoa volta para a aba ou o celular acorda. Só desenha de novo se o dia ou a saudação mudou.
+ */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => setNow((prev) => { const next = new Date(); return periodKey(prev) === periodKey(next) ? prev : next; });
+    const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { refresh(); schedule(); }, msUntilNextChange()); };
+    const onWake = () => { if (typeof document === "undefined" || document.visibilityState === "visible") { refresh(); schedule(); } };
+    schedule();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onWake);
+    if (typeof window !== "undefined") window.addEventListener("focus", onWake);
+    return () => {
+      if (timer) clearTimeout(timer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onWake);
+      if (typeof window !== "undefined") window.removeEventListener("focus", onWake);
+    };
+  }, []);
+  return now;
 }
