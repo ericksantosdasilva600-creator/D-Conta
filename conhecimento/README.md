@@ -47,4 +47,5 @@ Antes de desenhar uma página ou tela nova, olhar exemplos reais em vez de inven
 - **Curated** (https://curated.design): sites reais e bem feitos, separados por tipo. Bom para páginas de venda e de apresentação.
 - **60fps** (https://60fps.design): animações e telas dos melhores apps de iPhone. Bom para o app Dá Conta (transições, botões, listas).
 - **GetLayers** (provável https://www.getlayers.com, a confirmar): sites "de 10 mil" com o prompt que gerou cada um. Bom para pedir a uma IA um site no mesmo estilo.
+- Aplicado em 30/11/2026 na apresentação do Dá Conta: cartões em uma coluna no celular, travessões tirados do texto e a faixa "Novo no Dá Conta" com tela real do Segundo cérebro e link da calculadora da reforma.
 - Junto com a skill `ui-ux-pro-max` (paletas, pares de fontes e regras de usabilidade) e a regra da cor do botão.
