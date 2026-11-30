@@ -14,10 +14,10 @@ Autorizado pelo Erick em 30/11/2026: executar tudo **dentro do site e do app** (
 9. Envie uma notificação curta (PushNotification) com o que foi feito. Se todos os itens estiverem `[x]` ou "depende do Erick", desligue esta tarefa agendada (`update_trigger` com `enabled=false`; ache o id com `list_triggers`, nome "Plano de melhorias do Dá Conta").
 
 ## Fase A. Ajustes rápidos da revisão
-- [ ] **A1 Ortografia.** Varrer todos os textos visíveis (`app/`, `components/`, `lib/`, `site-static/`) por erros de grafia e acentos; corrigir. Pronto quando: nenhuma palavra errada achada em uma leitura completa.
-- [ ] **A2 Dados de exemplo equilibrados.** `lib/demo-data.ts`: saldo do mês positivo, no máximo 1 conta perto do vencimento, nenhuma vencida; textos dizem "exemplo". O botão "Remover dados de exemplo" continua. Pronto quando: ao carregar o exemplo, a tela Hoje abre calma, com saldo positivo.
-- [ ] **A3 Data do topo segue o relógio.** Conferir `DashboardScreen` e criar teste com `TZ=America/Cuiaba` e virada de dia. Pronto quando: teste passa e a data muda à meia-noite local.
-- [ ] **A4 "Pagar" com clareza e Desfazer.** Estender `lib/toast.tsx` com ação opcional ("Desfazer"). Ao pagar uma conta: aviso "Aluguel pago em 30 de nov. O saldo do mês foi atualizado." com Desfazer por 6 s, que volta ao estado anterior (inclusive o "Paga" da conta fixa).
+- [x] **A1 Ortografia.** Varrer todos os textos visíveis (`app/`, `components/`, `lib/`, `site-static/`) por erros de grafia e acentos; corrigir. Pronto quando: nenhuma palavra errada achada em uma leitura completa. *Feito 30/11: nenhum erro real achado; teste `tests/ortografia.test.ts` guarda contra novos.*
+- [x] **A2 Dados de exemplo equilibrados.** `lib/demo-data.ts`: saldo do mês positivo, no máximo 1 conta perto do vencimento, nenhuma vencida; textos dizem "exemplo". O botão "Remover dados de exemplo" continua. Pronto quando: ao carregar o exemplo, a tela Hoje abre calma, com saldo positivo. *Feito 30/11 (47 testes).*
+- [x] **A3 Data do topo segue o relógio.** Conferir `DashboardScreen` e criar teste com `TZ=America/Cuiaba` e virada de dia. Pronto quando: teste passa e a data muda à meia-noite local. *Feito 30/11: `useNow` + `lib/today.ts`; virada da meia-noite conferida no navegador.*
+- [x] **A4 "Pagar" com clareza e Desfazer.** Estender `lib/toast.tsx` com ação opcional ("Desfazer"). Ao pagar uma conta: aviso "Aluguel pago em 30 de nov. O saldo do mês foi atualizado." com Desfazer por 6 s, que volta ao estado anterior (inclusive o "Paga" da conta fixa). *Feito 30/11: pagar mostra o que houve com o saldo e tem Desfazer (Hoje e Finanças).*
 - [ ] **A5 Prévia do registro rápido e do Segundo cérebro.** Mostrar antes de salvar o que foi entendido: valor, tipo, categoria, data, conta; no Segundo cérebro, a classificação de cada linha (tarefa, compromisso, anotação) com opção de trocar.
 - [ ] **A6 Remanejar atrasadas por critério.** Antes de confirmar, escolher: por prazo, por prioridade ou por menor esforço. Continuam no máximo 3 por dia.
 - [ ] **A7 Barra superior mais limpa.** No computador, agrupar os ícones secundários (Lembretes, Pro, Ajuda, Configurações, Modo) com dica ao passar o mouse e rótulo acessível; testar de 1024 a 1366 px.
@@ -46,3 +46,5 @@ Responder as 7 perguntas do Dá Conta (ver `100-problemas-do-cotidiano.md`).
 
 ## Registro das execuções
 (cada execução acrescenta uma linha: data, itens feitos, o que ficou pendente e por quê)
+
+- 30/11 (execução direta, a pedido do Erick): A1–A4 feitas. 293 testes, tsc ok, teste de navegador (desktop e celular) sem falhas. Próximo: A5.

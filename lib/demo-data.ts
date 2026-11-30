@@ -1,8 +1,22 @@
-import type { AppData, Transaction } from "./app-data";
+import type { AppData, RecurringBill, Transaction } from "./app-data";
+import { monthKey } from "./finance-extra";
 import { localDateKey } from "./format";
 
 const DEMO = "demo-";
 const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return localDateKey(d); };
+/** Movimentos recentes ficam sempre dentro do mês atual: o resumo do mês do exemplo não abre vazio no começo do mês. */
+const demoDay = (offset: number) => day(offset > -20 ? Math.max(offset, -(new Date().getDate() - 1)) : offset);
+
+/**
+ * Conta fixa de exemplo que vence daqui a `days` dias. Se esse vencimento cai no mês que vem, o deste mês
+ * já passou: entra como paga, para o exemplo nunca abrir com conta vencida.
+ */
+export function demoBill(id: string, name: string, amount: number, category: string, days: number, now = new Date()): RecurringBill {
+  const due = new Date(now);
+  due.setDate(due.getDate() + days);
+  const nextMonth = due.getMonth() !== now.getMonth() || due.getFullYear() !== now.getFullYear();
+  return { id: DEMO + id, name, amount, category, dueDay: due.getDate(), account: "main", paidMonths: nextMonth ? [monthKey(now)] : [], active: true };
+}
 
 /** Olha todas as listas: o aviso "remover exemplos" continua até sair tudo (contas, metas, tarefas...). */
 export const hasDemoData = (data: AppData) => [data.transactions, data.recurringBills, data.goals, data.debts, data.habits, data.tasks, data.notes, data.studySubjects, data.studyItems, data.healthLogs]
@@ -11,7 +25,7 @@ export const hasDemoData = (data: AppData) => [data.transactions, data.recurring
 /** Dados de exemplo para explorar o Dá Conta. Todos os IDs começam com "demo-" e podem ser removidos de uma vez. */
 export function addDemoData(data: AppData): AppData {
   if (hasDemoData(data)) return data;
-  const tx = (id: string, kind: "expense" | "income", amount: number, merchant: string, category: string, offset: number, extra: Partial<Transaction> = {}): Transaction => ({ id: DEMO + id, kind, amount, merchant, category, date: day(offset), dueDate: "", paid: true, priority: "medium", notes: "Exemplo", receiptUri: "", scope: "personal", account: "main", ...extra });
+  const tx = (id: string, kind: "expense" | "income", amount: number, merchant: string, category: string, offset: number, extra: Partial<Transaction> = {}): Transaction => ({ id: DEMO + id, kind, amount, merchant, category, date: demoDay(offset), dueDate: "", paid: true, priority: "medium", notes: "Exemplo", receiptUri: "", scope: "personal", account: "main", ...extra });
   const transactions: Transaction[] = [
     tx("t1", "income", 3200, "Salário", "Salário", -4),
     tx("t2", "expense", 186.4, "Mercado", "Mercado", -3),
@@ -37,12 +51,12 @@ export function addDemoData(data: AppData): AppData {
     ...data,
     transactions: [...transactions, ...data.transactions],
     recurringBills: [
-      { id: DEMO + "b1", name: "Aluguel", amount: 900, category: "Moradia", dueDay: Math.min(28, new Date().getDate() + 2), account: "main", paidMonths: [], active: true },
-      { id: DEMO + "b2", name: "Internet", amount: 99.9, category: "Contas da casa", dueDay: 15, account: "main", paidMonths: [], active: true },
+      demoBill("b1", "Aluguel", 900, "Moradia", 3),
+      demoBill("b2", "Internet", 99.9, "Contas da casa", 12),
       ...data.recurringBills,
     ],
     goals: [{ id: DEMO + "g1", name: "Reserva de emergência", target: 6000, saved: 1450, deadline: day(240) }, ...data.goals],
-    debts: [{ id: DEMO + "d1", name: "Cartão rotativo", total: 1200, paid: 300, monthly: 200, interest: 12 }, ...data.debts],
+    debts: [{ id: DEMO + "d1", name: "Notebook parcelado", total: 1800, paid: 600, monthly: 150, interest: 0 }, ...data.debts],
     habits: [...demoHabits, ...data.habits],
     completedByDate,
     tasks: [

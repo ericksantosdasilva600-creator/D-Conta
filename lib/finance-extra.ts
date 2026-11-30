@@ -1,5 +1,5 @@
 import type { AppData, CreditCard, RecurringBill, Transaction, TransactionKind } from "./app-data";
-import { createId, daysBetweenKeys, isValidDateKey, localDateKey, localDayOf, shiftDateKey } from "./format";
+import { createId, daysBetweenKeys, isValidDateKey, localDateKey, localDayOf, money, shiftDateKey } from "./format";
 
 export const monthKey = (date = new Date()) => localDateKey(date).slice(0, 7);
 
@@ -78,7 +78,7 @@ export function billStatus(bill: RecurringBill, month = monthKey(), today = loca
   return { dueDate, paid, days, overdue: !paid && days < 0 };
 }
 
-export function payBill(data: AppData, bill: RecurringBill, month = monthKey()): AppData {
+export function payBill(data: AppData, bill: RecurringBill, month = monthKey(), newId: string = createId()): AppData {
   // Confere o dado atual, não o da tela: dois toques rápidos não criam dois pagamentos.
   const current = data.recurringBills.find((b) => b.id === bill.id) ?? bill;
   if (current.paidMonths.includes(month)) return data;
@@ -87,7 +87,7 @@ export function payBill(data: AppData, bill: RecurringBill, month = monthKey()):
   if (pending) return markTransactionPaid(data, pending.id);
   const today = localDateKey();
   const transaction: Transaction = {
-    id: createId(), kind: "expense", amount: bill.amount, merchant: bill.name, category: bill.category,
+    id: newId, kind: "expense", amount: bill.amount, merchant: bill.name, category: bill.category,
     date: today, dueDate: dayInMonth(month, bill.dueDay), paid: true, priority: "medium", notes: "Conta fixa",
     receiptUri: "", scope: "personal", account: bill.account, recurringBillId: bill.id, createdAt: new Date().toISOString(),
   };
@@ -99,11 +99,35 @@ export function payBill(data: AppData, bill: RecurringBill, month = monthKey()):
 }
 
 /** Marca uma despesa como paga; se for o pagamento de uma conta fixa, a conta também fica "Paga" no mês. */
-export function markTransactionPaid(data: AppData, transactionId: string): AppData {
+/** Marca um movimento como pago (ou volta para pendente) e acerta o "Paga" da conta fixa ligada a ele. */
+export function setTransactionPaid(data: AppData, transactionId: string, paid: boolean): AppData {
   const t = data.transactions.find((x) => x.id === transactionId);
-  if (!t) return data;
-  const next = { ...data, transactions: data.transactions.map((x) => x.id === transactionId ? { ...x, paid: true } : x) };
+  if (!t || t.paid === paid) return data;
+  const next = { ...data, transactions: data.transactions.map((x) => x.id === transactionId ? { ...x, paid } : x) };
   return syncBillPaid(next, t.recurringBillId, t.dueDate?.slice(0, 7));
+}
+
+export function markTransactionPaid(data: AppData, transactionId: string): AppData {
+  return setTransactionPaid(data, transactionId, true);
+}
+
+/** O que a pessoa lê depois de pagar: diz o que aconteceu com o saldo. */
+export function paidMessage(name: string, amount: number, currency = "BRL") {
+  return `${name || "Despesa"} paga: ${money(amount, currency)} já saiu do saldo.`;
+}
+
+/**
+ * Paga uma conta fixa e devolve também como desfazer. O pagamento pode criar um movimento novo ou marcar como
+ * pago um pendente que já existia; o desfazer apaga o novo ou volta o pendente. Devolve null se já estava paga.
+ */
+export function payBillUndoable(data: AppData, bill: RecurringBill, month = monthKey(), newId?: string): { next: AppData; undo: (current: AppData) => AppData; message: string } | null {
+  const next = payBill(data, bill, month, newId);
+  if (next === data) return null;
+  const message = paidMessage(bill.name, bill.amount, data.currency);
+  const created = next.transactions.find((t) => !data.transactions.some((x) => x.id === t.id));
+  if (created) return { next, message, undo: (current) => removeTransactionAndUnpay(current, created.id) };
+  const flipped = next.transactions.find((t) => t.paid && data.transactions.some((x) => x.id === t.id && !x.paid));
+  return { next, message, undo: (current) => flipped ? setTransactionPaid(current, flipped.id, false) : current };
 }
 
 /** Despesa pendente que já aparece como a própria conta fixa (ativa) naquele mês: não mostrar duas vezes. */
