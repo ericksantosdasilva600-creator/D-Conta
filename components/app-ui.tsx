@@ -127,7 +127,7 @@ export function ChoiceChips({ values, selected, onSelect, horizontal = true }: {
   );
 }
 
-export function AppModal({ visible, title, subtitle, onClose, children, footer, maxWidth = 520 }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; maxWidth?: number }) {
+export function AppModal({ visible, title, subtitle, onClose, children, footer, maxWidth = 520, headerRight }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; maxWidth?: number; headerRight?: React.ReactNode }) {
   const { data } = useAppData();
   return (
     <Modal visible={visible} transparent animationType={data.reduceMotion ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent>
@@ -141,6 +141,7 @@ export function AppModal({ visible, title, subtitle, onClose, children, footer, 
                 <Text accessibilityRole="header" style={styles.modalTitle}>{title}</Text>
                 {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
               </View>
+              {headerRight}
               <IconButton name="close" label="Fechar" onPress={onClose} />
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 18, paddingBottom: 16 }}>{children}</ScrollView>

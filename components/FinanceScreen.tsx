@@ -7,7 +7,9 @@ import { TransactionForm } from "@/components/TransactionForm";
 import { FinanceCharts } from "@/components/FinanceCharts";
 import { BudgetPanel } from "@/components/BudgetPanel";
 import { CreditCardPanel, DebtsPanel, GoalsPanel, ImportPanel, MonthSummaryPanel, RecurringBillsPanel } from "@/components/FinanceExtras";
-import { removeTransactionAndUnpay, splitInstallments, syncBillPaid } from "@/lib/finance-extra";
+import { TransactionDetail } from "@/components/TransactionDetail";
+import { MonthPicker } from "@/components/MonthPicker";
+import { addMonths, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid } from "@/lib/finance-extra";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
@@ -32,6 +34,12 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const [section, setSection] = useState("Movimentos");
   const [accountFilter, setAccountFilter] = useState<AccountId | "all">("all");
   const [moreFilters, setMoreFilters] = useState(false);
+  // Mês que está sendo visto e planejado. "Todos os meses" mostra tudo junto, como era antes.
+  const [month, setMonth] = useState(() => monthKey());
+  const [allMonths, setAllMonths] = useState(false);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [duplicating, setDuplicating] = useState<Transaction | null>(null);
   const hasTrip = useMemo(() => data.transactions.some((item) => item.scope === "trip"), [data.transactions]);
   const previousAutoCreate = useRef(false);
 
@@ -44,19 +52,23 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const incomeTotal = visibleTransactions.filter((item) => item.kind === "income").reduce((sum, item) => sum + item.amount, 0);
   const dueSoon = visibleTransactions.filter((item) => item.kind === "expense" && !item.paid && item.dueDate && ((daysUntil(item.dueDate) ?? 999) >= 0 && (daysUntil(item.dueDate) ?? 999) <= 7)).length;
   const balance = incomeTotal - expenseTotal;
-  const monthKeyNow = localDateKey().slice(0, 7);
-  const monthTx = visibleTransactions.filter((item) => item.date.startsWith(monthKeyNow));
+  const monthTx = visibleTransactions.filter((item) => allMonths || item.date.startsWith(month));
   const monthIncome = monthTx.filter((item) => item.kind === "income").reduce((sum, item) => sum + item.amount, 0);
   const monthExpense = monthTx.filter((item) => item.kind === "expense").reduce((sum, item) => sum + item.amount, 0);
-  const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
-  const advancedFilterCount = (filterPriority !== "all" ? 1 : 0) + (accountFilter !== "all" ? 1 : 0) + (dateWindow !== "all" ? 1 : 0) + (filterCategory !== "Todas categorias" ? 1 : 0);
-  const openNew = () => { setEditing(null); setFormOpen(true); };
+  const monthsWithData = useMemo(() => new Set(visibleTransactions.map((item) => item.date.slice(0, 7))), [visibleTransactions]);
+  const periodLabel = allMonths ? "Todos os meses" : monthLabel(month);
+  const advancedFilterCount = (filterPriority !== "all" ? 1 : 0) + (accountFilter !== "all" ? 1 : 0) + (allMonths && dateWindow !== "all" ? 1 : 0) + (filterCategory !== "Todas categorias" ? 1 : 0);
+  const hasActiveFilters = Boolean(query.trim()) || filterKind !== "all" || advancedFilterCount > 0;
+  const openNew = () => { setEditing(null); setDuplicating(null); setFormOpen(true); };
+  const stepMonth = (delta: number) => { setAllMonths(false); setMonth((current) => addMonths(current, delta)); };
+  const viewing = viewingId ? data.transactions.find((item) => item.id === viewingId) ?? null : null;
   const categoryOptions = useMemo(() => ["Todas categorias", ...new Set(visibleTransactions.map((item) => item.category))], [visibleTransactions]);
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
     const priorityRank = { high: 0, medium: 1, low: 2 };
-    const cutoff = dateWindow === "all" ? "" : (() => { const date = new Date(); date.setDate(date.getDate() - Number(dateWindow)); return localDateKey(date); })();
+    const cutoff = !allMonths || dateWindow === "all" ? "" : (() => { const date = new Date(); date.setDate(date.getDate() - Number(dateWindow)); return localDateKey(date); })();
     return visibleTransactions.filter((item) => {
+      if (!allMonths && !item.date.startsWith(month)) return false;
       if (filterKind === "expense" && item.kind !== "expense") return false;
       if (filterKind === "income" && item.kind !== "income") return false;
       if (filterKind === "pending" && (item.kind !== "expense" || item.paid)) return false;
@@ -64,10 +76,10 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
       if (filterCategory !== "Todas categorias" && item.category !== filterCategory) return false;
       if (accountFilter !== "all" && (item.account ?? "main") !== accountFilter) return false;
       if (cutoff && item.date < cutoff) return false;
-      if (normalizedQuery && !`${item.merchant} ${item.category} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)) return false;
+      if (normalizedQuery && !`${item.merchant} ${item.place ?? ""} ${item.category} ${item.notes}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery)) return false;
       return true;
     }).sort((a, b) => sortPriority ? priorityRank[a.priority] - priorityRank[b.priority] || b.date.localeCompare(a.date) : b.date.localeCompare(a.date));
-  }, [visibleTransactions, filterKind, filterPriority, filterCategory, dateWindow, query, sortPriority, accountFilter]);
+  }, [visibleTransactions, filterKind, filterPriority, filterCategory, dateWindow, query, sortPriority, accountFilter, allMonths, month]);
 
   const showToast = (message: string) => {
     toast(message);
@@ -93,7 +105,12 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
     updateData(() => updated);
     void refreshLocalNotifications(updated);
     setEditing(null);
-    showToast(created.length > 1 ? `Compra dividida em ${created.length} parcelas.` : "Movimento salvo.");
+    setDuplicating(null);
+    // Salvou em outro mês (ex.: uma cópia para o mês que vem)? Vai para esse mês, para a pessoa ver onde ficou.
+    const savedMonth = transaction.date.slice(0, 7);
+    const jump = created.length === 1 && !allMonths && transaction.scope === scope && savedMonth !== month;
+    if (jump) setMonth(savedMonth);
+    showToast(created.length > 1 ? `Compra dividida em ${created.length} parcelas.` : jump ? `Movimento salvo em ${monthLabel(savedMonth)}.` : "Movimento salvo.");
   };
 
   const removeTransaction = () => {
@@ -136,15 +153,24 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
         <Text style={[mutedText, { fontSize: 12, textAlign: "center" }]}>Dica: na tela Hoje dá para escrever “gastei 45 no mercado”.</Text>
       </Card> : <>
       <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 19, gap: 14 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={balanceLabel}>{scope === "personal" ? `RESUMO DE ${monthName.toUpperCase()}` : "SALDO DA VIAGEM"}</Text><MaterialCommunityIcons name={scope === "personal" ? "wallet-outline" : "map-marker-path"} size={19} color="rgba(255,255,255,0.78)" /></View>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={balanceLabel}>{scope === "personal" ? (allMonths ? "RESUMO DE TODOS OS MESES" : "RESUMO DO MÊS") : "SALDO DA VIAGEM"}</Text><MaterialCommunityIcons name={scope === "personal" ? "wallet-outline" : "map-marker-path"} size={19} color="rgba(255,255,255,0.78)" /></View>
         {scope === "personal" ? <>
-          <Text accessibilityLabel={`Saldo de ${monthName}: ${money(monthIncome - monthExpense, data.currency)}`} style={balanceValue}>{monthTx.length ? money(monthIncome - monthExpense, data.currency) : "Sem movimentos"}</Text>
+          {/* Escolher o mês: setas para o mês anterior e o próximo; tocar no nome abre os 12 meses do ano. */}
+          <View style={monthBar}>
+            <Pressable onPress={() => stepMonth(-1)} accessibilityRole="button" accessibilityLabel="Mês anterior" hitSlop={8} style={monthArrow}><MaterialCommunityIcons name="chevron-left" size={22} color="#FFFFFF" /></Pressable>
+            <Pressable onPress={() => setMonthPickerOpen(true)} accessibilityRole="button" accessibilityLabel={`${periodLabel}. Toque para escolher outro mês.`} style={monthPill}>
+              <Text numberOfLines={1} style={monthNameText}>{periodLabel}</Text>
+              <MaterialCommunityIcons name="chevron-down" size={18} color="rgba(255,255,255,0.85)" />
+            </Pressable>
+            <Pressable onPress={() => stepMonth(1)} accessibilityRole="button" accessibilityLabel="Próximo mês" hitSlop={8} style={monthArrow}><MaterialCommunityIcons name="chevron-right" size={22} color="#FFFFFF" /></Pressable>
+          </View>
+          <Text accessibilityLabel={`Saldo de ${periodLabel.toLocaleLowerCase("pt-BR")}: ${money(monthIncome - monthExpense, data.currency)}`} style={balanceValue}>{monthTx.length ? money(monthIncome - monthExpense, data.currency) : "Sem movimentos"}</Text>
           <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={metricBox}><View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}><MaterialCommunityIcons name="arrow-down-left" size={15} color="rgba(255,255,255,0.8)" /><Text style={metricLabel}>Entrou no mês</Text></View><Text style={metricValue}>{money(monthIncome, data.currency)}</Text></View>
-            <View style={metricBox}><View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}><MaterialCommunityIcons name="arrow-up-right" size={15} color="rgba(255,255,255,0.8)" /><Text style={metricLabel}>Saiu no mês</Text></View><Text style={metricValue}>{money(monthExpense, data.currency)}</Text></View>
+            <View style={metricBox}><View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}><MaterialCommunityIcons name="arrow-down-left" size={15} color="rgba(255,255,255,0.8)" /><Text style={metricLabel}>{allMonths ? "Entrou" : "Entrou no mês"}</Text></View><Text style={metricValue}>{money(monthIncome, data.currency)}</Text></View>
+            <View style={metricBox}><View style={{ flexDirection: "row", gap: 5, alignItems: "center" }}><MaterialCommunityIcons name="arrow-up-right" size={15} color="rgba(255,255,255,0.8)" /><Text style={metricLabel}>{allMonths ? "Saiu" : "Saiu no mês"}</Text></View><Text style={metricValue}>{money(monthExpense, data.currency)}</Text></View>
           </View>
-          <Text style={[metricLabel, { opacity: 0.85 }]}>Saldo de todos os meses: {money(balance, data.currency)}</Text>
+          {allMonths ? null : <Text style={[metricLabel, { opacity: 0.85 }]}>Saldo de todos os meses: {money(balance, data.currency)}</Text>}
         </> : <>
           <Text accessibilityLabel={`Saldo da viagem: ${money(balance, data.currency)}`} style={balanceValue}>{money(balance, data.currency)}</Text>
           <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.18)" }} />
@@ -154,7 +180,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
           </View>
         </>}
       </Card>
-      {dueSoon > 0 ? <Pressable onPress={() => setFilterKind("pending")} accessibilityRole="button" style={dueBanner}><MaterialCommunityIcons name="calendar-alert" size={19} color={C.danger} /><Text style={{ flex: 1, color: C.danger, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{dueSoon} {dueSoon === 1 ? "despesa pendente vence" : "despesas pendentes vencem"} nos próximos 7 dias</Text><MaterialCommunityIcons name="chevron-right" size={18} color={C.danger} /></Pressable> : null}
+      {dueSoon > 0 ? <Pressable onPress={() => { setAllMonths(true); setFilterKind("pending"); }} accessibilityRole="button" style={dueBanner}><MaterialCommunityIcons name="calendar-alert" size={19} color={C.danger} /><Text style={{ flex: 1, color: C.danger, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{dueSoon} {dueSoon === 1 ? "despesa pendente vence" : "despesas pendentes vencem"} nos próximos 7 dias</Text><MaterialCommunityIcons name="chevron-right" size={18} color={C.danger} /></Pressable> : null}
       <PrimaryButton title="Novo movimento" onPress={openNew} icon="plus" />
       <View style={{ gap: 12 }}>
         <SectionTitle title="Movimentos" action={sortPriority ? "Mais recentes" : "Por prioridade"} onAction={() => setSortPriority((value) => !value)} />
@@ -167,19 +193,25 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
             <MaterialCommunityIcons name={moreFilters ? "chevron-up" : "chevron-down"} size={17} color={C.greenDark} />
           </Pressable>
           {moreFilters ? <>
-            <ChoiceChips values={["Qualquer data", "7 dias", "30 dias"]} selected={dateWindow === "all" ? "Qualquer data" : `${dateWindow} dias`} onSelect={(value) => setDateWindow(value === "7 dias" ? "7" : value === "30 dias" ? "30" : "all")} />
+            {allMonths ? <ChoiceChips values={["Qualquer data", "7 dias", "30 dias"]} selected={dateWindow === "all" ? "Qualquer data" : `${dateWindow} dias`} onSelect={(value) => setDateWindow(value === "7 dias" ? "7" : value === "30 dias" ? "30" : "all")} /> : null}
             {categoryOptions.length > 1 ? <ChoiceChips values={categoryOptions} selected={filterCategory} onSelect={setFilterCategory} /> : null}
             <ChoiceChips values={["Todas as contas", ...ACCOUNTS.map((a) => a.label)]} selected={accountFilter === "all" ? "Todas as contas" : accountLabel(accountFilter)} onSelect={(value) => setAccountFilter(ACCOUNTS.find((a) => a.label === value)?.id ?? "all")} />
             <ChoiceChips values={["Todas prioridades", "Alta", "Média", "Baixa"]} selected={filterPriority === "all" ? "Todas prioridades" : PRIORITY_LABELS[filterPriority]} onSelect={(value) => setFilterPriority(value === "Alta" ? "high" : value === "Média" ? "medium" : value === "Baixa" ? "low" : "all")} />
           </> : null}
         </View>
-        {loading ? <View style={{ padding: 28, alignItems: "center" }}><Text style={mutedText}>Carregando seus movimentos…</Text></View> : filtered.length ? <View style={{ gap: 10 }}>{filtered.map((item) => <TransactionRow key={item.id} transaction={item} currency={data.currency} onPress={() => { setEditing(item); setFormOpen(true); }} onDelete={() => setDeleting(item)} onTogglePaid={() => togglePaid(item)} />)}</View> : <Card><EmptyState icon="receipt-text-outline" title="Nada encontrado" description="Experimente mudar a pesquisa ou os filtros." /></Card>}
+        {loading ? <View style={{ padding: 28, alignItems: "center" }}><Text style={mutedText}>Carregando seus movimentos…</Text></View> : filtered.length ? <View style={{ gap: 10 }}>{filtered.map((item) => <TransactionRow key={item.id} transaction={item} currency={data.currency} onPress={() => setViewingId(item.id)} onTogglePaid={() => togglePaid(item)} />)}</View> : <Card><EmptyState icon="receipt-text-outline" title={hasActiveFilters ? "Nada encontrado" : "Mês sem movimentos"} description={hasActiveFilters ? "Experimente mudar a pesquisa ou os filtros." : "Registre um movimento ou duplique um de outro mês: toque nele e depois nos 3 pontinhos."} action={hasActiveFilters ? undefined : <PrimaryButton title="Novo movimento" icon="plus" onPress={openNew} />} /></Card>}
       </View>
       <View style={{ gap: 12 }}><SectionTitle title={scope === "personal" ? "Visão financeira" : "Visão da viagem"} /><FinanceCharts transactions={visibleTransactions} currency={data.currency} /></View>
-      <BudgetPanel scope={scope} transactions={visibleTransactions} currency={data.currency} />
+      <BudgetPanel scope={scope} transactions={visibleTransactions} currency={data.currency} month={allMonths ? monthKey() : month} />
       </>}
       </> : null}
-      {formOpen ? <TransactionForm visible initial={editing} defaultScope={scope} onClose={() => setFormOpen(false)} onSave={saveTransaction} /> : null}
+      {formOpen ? <TransactionForm visible initial={editing} duplicateOf={editing ? null : duplicating} defaultScope={scope} onClose={() => { setFormOpen(false); setDuplicating(null); }} onSave={saveTransaction} /> : null}
+      {monthPickerOpen ? <MonthPicker visible value={month} allMonths={allMonths} monthsWithData={monthsWithData} onClose={() => setMonthPickerOpen(false)} onPick={(picked) => { setAllMonths(false); setMonth(picked); setMonthPickerOpen(false); }} onPickAll={() => { setAllMonths(true); setMonthPickerOpen(false); }} /> : null}
+      {viewing ? <TransactionDetail transaction={viewing} currency={data.currency} onClose={() => setViewingId(null)}
+        onEdit={() => { setViewingId(null); setDuplicating(null); setEditing(viewing); setFormOpen(true); }}
+        onDuplicate={() => { setViewingId(null); setEditing(null); setDuplicating(duplicateTransaction(viewing, addMonths(viewing.date.slice(0, 7), 1))); setFormOpen(true); }}
+        onDelete={() => { setViewingId(null); setDeleting(viewing); }}
+        onTogglePaid={() => togglePaid(viewing)} /> : null}
       <AppModal visible={Boolean(deleting)} title="Remover movimento?" subtitle="Esta ação não pode ser desfeita." onClose={() => setDeleting(null)} footer={<View style={{ gap: 9 }}><PrimaryButton title="Manter movimento" tone="light" onPress={() => setDeleting(null)} /><PrimaryButton title="Remover" tone="ink" onPress={removeTransaction} icon="delete-outline" /></View>}>
         <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 14, lineHeight: 21 }}>{deleting?.merchant} · {deleting ? money(deleting.amount, data.currency) : ""}</Text>
       </AppModal>
@@ -187,15 +219,15 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   );
 }
 
-function TransactionRow({ transaction, currency, onPress, onDelete, onTogglePaid }: { transaction: Transaction; currency: string; onPress: () => void; onDelete: () => void; onTogglePaid: () => void }) {
+function TransactionRow({ transaction, currency, onPress, onTogglePaid }: { transaction: Transaction; currency: string; onPress: () => void; onTogglePaid: () => void }) {
   const countdown = transaction.kind === "expense" && !transaction.paid ? daysUntil(transaction.dueDate) : null;
   const dueLabel = countdown === null ? "" : countdown < 0 ? `Atrasada há ${Math.abs(countdown)} d` : countdown === 0 ? "Vence hoje" : countdown === 1 ? "Vence amanhã" : `Vence em ${countdown} d`;
   const dueTone = countdown !== null && countdown <= 2 ? "coral" : "amber";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${transaction.kind === "expense" ? "Despesa" : "Receita"} ${transaction.merchant}, ${money(transaction.amount, currency)}, categoria ${transaction.category}. Toque para editar.`} style={({ pressed }) => [rowCard, { opacity: pressed ? 0.82 : 1 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${transaction.kind === "expense" ? "Despesa" : "Receita"} ${transaction.merchant}, ${money(transaction.amount, currency)}, categoria ${transaction.category}${transaction.place ? `, em ${transaction.place}` : ""}. Toque para ver os detalhes.`} style={({ pressed }) => [rowCard, { opacity: pressed ? 0.82 : 1 }]}>
       <View style={rowTop}>
         <View style={[rowIcon, { backgroundColor: transaction.kind === "expense" ? C.blueSoft : C.greenSoft }]}><MaterialCommunityIcons name={iconFor(transaction.icon, `${transaction.merchant} ${transaction.category}`, transaction.kind === "expense" ? "arrow-top-right" : "arrow-bottom-left") as "arrow-top-right"} size={19} color={transaction.kind === "expense" ? C.blue : C.green} /></View>
-        <View style={{ flex: 1, gap: 3, minWidth: 0 }}><Text numberOfLines={1} style={merchantStyle}>{transaction.merchant}</Text><Text numberOfLines={1} style={rowMeta}>{transaction.category} · {displayDate(transaction.date)}</Text></View>
+        <View style={{ flex: 1, gap: 3, minWidth: 0 }}><Text numberOfLines={1} style={merchantStyle}>{transaction.merchant}</Text><Text numberOfLines={2} style={rowMeta}>{[transaction.place, transaction.category, displayDate(transaction.date)].filter(Boolean).join(" · ")}</Text></View>
         <View style={{ alignItems: "flex-end", gap: 5 }}><Text style={[amountNumber, { color: transaction.kind === "expense" ? C.blueDark : C.greenDark }]}>{transaction.kind === "expense" ? "−" : "+"}{money(transaction.amount, currency)}</Text><PriorityTag priority={transaction.priority} /></View>
       </View>
       <View style={rowBottom}>
@@ -207,7 +239,7 @@ function TransactionRow({ transaction, currency, onPress, onDelete, onTogglePaid
           {transaction.receiptUri ? <Tag label="Recibo" tone="blue" icon="receipt" /> : null}
         </View>
         {transaction.kind === "expense" ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={`${transaction.paid ? "Marcar como pendente" : "Marcar como paga"}: ${transaction.merchant || "despesa"}`} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : null}
-        <Pressable onPress={(event) => { event.stopPropagation(); onDelete(); }} accessibilityRole="button" accessibilityLabel={`Remover ${transaction.merchant || "movimento"}, ${money(transaction.amount, currency)}`} hitSlop={10} style={{ padding: 4, marginLeft: 4 }}><MaterialCommunityIcons name="delete-outline" size={18} color={C.muted} /></Pressable>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} style={{ marginLeft: 2 }} />
       </View>
       {transaction.notes ? <Text numberOfLines={2} style={{ color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 18 }}>{transaction.notes}</Text> : null}
     </Pressable>
@@ -234,3 +266,7 @@ const paidAction = { flexDirection: "row" as const, alignItems: "center" as cons
 const emptyIcon = { width: 62, height: 62, borderRadius: 22, backgroundColor: C.greenSoft, alignItems: "center" as const, justifyContent: "center" as const };
 const emptyTitle = { color: C.ink, fontFamily: SANS, fontSize: 19, fontWeight: "800" as const, textAlign: "center" as const };
 const moreFiltersBtn = { alignSelf: "flex-start" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: C.greenSoft };
+const monthBar = { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 };
+const monthArrow = { width: 40, height: 42, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center" as const, justifyContent: "center" as const };
+const monthPill = { flex: 1, minHeight: 42, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 8, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)" };
+const monthNameText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 15, fontWeight: "800" as const, flexShrink: 1 };

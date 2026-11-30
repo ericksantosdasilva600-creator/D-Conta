@@ -8,7 +8,7 @@ import { createId, localDateKey, money, parseAmount } from "@/lib/format";
 import { parsePhrase } from "@/lib/finance-extra";
 
 function makeTransaction(kind: TransactionKind, amount: number, category: string, merchant: string, account: AccountId, date = localDateKey()): Transaction {
-  return { id: createId(), kind, amount, merchant: merchant || category, category, date, dueDate: "", paid: true, priority: "medium", notes: "", receiptUri: "", scope: "personal", account };
+  return { id: createId(), kind, amount, merchant: merchant || category, category, date, dueDate: "", paid: true, priority: "medium", notes: "", receiptUri: "", scope: "personal", account, createdAt: new Date().toISOString() };
 }
 
 /** Campo "escreva como fala": "gastei 45 no mercado". Mostra a prévia antes de salvar. */

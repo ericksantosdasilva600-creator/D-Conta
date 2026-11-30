@@ -7,6 +7,7 @@ import { deleteCachedReceipt } from "@/lib/receipt-cache";
 import { LOCAL_ONLY } from "@/lib/local-mode";
 import { DEFAULT_PREFS, normalizePrefs, normalizeReminder, type NotificationPrefs, type Reminder } from "@/lib/reminders";
 import { normalizeSheets } from "@/lib/sheet-store";
+import { normalizeCreatedAt, normalizePlace } from "@/lib/transaction-fields";
 import type { SheetTab } from "@/lib/sheet-engine";
 
 export type Priority = "low" | "medium" | "high";
@@ -52,6 +53,10 @@ export type Transaction = {
   installmentGroup?: string;
   recurringBillId?: string;
   icon?: string;
+  /** Estabelecimento ou empresa (opcional). `merchant` guarda "o que foi" (produto, serviço, salário…). */
+  place?: string;
+  /** Quando o movimento foi registrado (ISO). Movimentos antigos não têm. */
+  createdAt?: string;
 };
 
 export type Habit = {
@@ -291,6 +296,8 @@ function normalizeTransaction(value: unknown): Transaction | null {
     ...(typeof item.installmentGroup === "string" ? { installmentGroup: item.installmentGroup } : {}),
     ...(typeof item.recurringBillId === "string" ? { recurringBillId: item.recurringBillId } : {}),
     ...optionalText(item, "icon"),
+    ...(normalizePlace(item.place) ? { place: normalizePlace(item.place) } : {}),
+    ...(normalizeCreatedAt(item.createdAt) ? { createdAt: normalizeCreatedAt(item.createdAt) } : {}),
   };
 }
 
