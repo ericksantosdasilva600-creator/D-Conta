@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, Card, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner } from "@/components/app-ui";
 import { useAppData } from "@/lib/app-data";
 import { PhraseCapture, QuickAddModal } from "@/components/QuickAdd";
+import { OverdueBanner, SecondBrainModal } from "@/components/SecondBrain";
 import { greeting, tipFor } from "@/lib/brand";
 import { useOptionalSupabaseSync } from "@/lib/supabase-sync";
 import { hasDemoData, removeDemoData } from "@/lib/demo-data";
@@ -44,6 +45,7 @@ export function DashboardScreen() {
   const { data, loading, updateData } = useAppData();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [brainOpen, setBrainOpen] = useState(false);
   const showToast = (message: string) => toast(message);
   const [firstStepsHidden, setFirstStepsHidden] = useState(() => readFlag("nyvo.first-steps") === "hidden");
   const cloud = useOptionalSupabaseSync();
@@ -142,6 +144,12 @@ export function DashboardScreen() {
         <View style={{ flex: 1 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
         <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
       </View>
+      <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
+        <MaterialCommunityIcons name="head-lightbulb-outline" size={22} color={C.green} />
+        <View style={{ flex: 1 }}><Text style={pillarTitle}>Segundo cérebro</Text><Text style={pillarDetail}>Despeje tudo o que está na cabeça. O Dá Conta separa em tarefas, compromissos e anotações.</Text></View>
+        <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />
+      </Pressable>
+      <OverdueBanner />
       <Pressable onPress={() => router.push("/finance")} accessibilityRole="button" style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
         <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 17, gap: 6 }}>
           <Text style={heroEyebrow}>SALDO DO MÊS</Text>
@@ -210,6 +218,7 @@ export function DashboardScreen() {
         <CaptureOption icon="playlist-plus" title="Tarefa" detail="Próximo passo, prioridade ou prazo" onPress={() => openCapture("tasks")} />
       </AppModal>
       <QuickAddModal visible={quickOpen} onClose={() => setQuickOpen(false)} onSaved={showToast} />
+      <SecondBrainModal visible={brainOpen} onClose={() => setBrainOpen(false)} />
     </Page>
   );
 }
@@ -253,3 +262,4 @@ const nudge = { flexDirection: "row" as const, gap: 11, alignItems: "flex-start"
 const stepRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 7 };
 const streakPill = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "#FCEBDD" };
 const streakText = { color: "#8A3F12", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const };
+const brainRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 11, padding: 14, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed" as const, borderColor: C.green, backgroundColor: C.surface };

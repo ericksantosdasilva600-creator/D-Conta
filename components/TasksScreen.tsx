@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, BrandMark, Card, ChoiceChips, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { DatePickerField } from "@/components/DatePickerField";
 import { StudyPanel } from "@/components/StudyPanel";
+import { OverdueBanner } from "@/components/SecondBrain";
 import { useAppData, type Priority, type Task, type TaskStatus } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
@@ -102,6 +103,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
       <StorageBanner />
       <ChoiceChips values={["Tarefas", "Estudos"]} selected={tab} onSelect={setTab} />
       {tab === "Estudos" ? <StudyPanel /> : <>
+      <OverdueBanner />
       {data.tasks.length ? <PrimaryButton title="Nova tarefa" onPress={openNew} icon="plus" /> : null}
       <View style={{ gap: 12 }}>
         <SectionTitle title="Tarefas" />
