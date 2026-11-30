@@ -132,6 +132,13 @@ describe("calculadoras 2026", () => {
     expect(r.total).toBe(1000);
     expect(r.juros).toBe(0);
   });
+  it("reforma tributária: calcula CBS e IBS por fora, com redução e com o imposto incluso", () => {
+    expect(C.reforma(1000, false, 0.9, 0.1, 0)).toMatchObject({ semImposto: 1000, cbs: 9, ibs: 1, imposto: 10, comImposto: 1010, aliquotaEfetiva: 1 });
+    expect(C.reforma(100, false, 8.8, 17.7, 0)).toMatchObject({ cbs: 8.8, ibs: 17.7, comImposto: 126.5, aliquotaEfetiva: 26.5, parteDoPreco: 20.95 });
+    expect(C.reforma(100, false, 8.8, 17.7, 60)).toMatchObject({ cbs: 3.52, ibs: 7.08, imposto: 10.6, aliquotaEfetiva: 10.6 });
+    expect(C.reforma(100, false, 8.8, 17.7, 100)).toMatchObject({ imposto: 0, comImposto: 100 });
+    expect(C.reforma(126.5, true, 8.8, 17.7, 0)).toMatchObject({ semImposto: 100, imposto: 26.5, comImposto: 126.5 });
+  });
   it("usa a tabela regressiva do IR da renda fixa", () => {
     expect(C.aliquotaIR(180)).toBe(0.225);
     expect(C.aliquotaIR(181)).toBe(0.2);

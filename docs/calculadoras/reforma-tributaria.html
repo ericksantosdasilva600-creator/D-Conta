@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora da reforma tributária: CBS e IBS no preço | Dá Conta</title>
+<meta name="description" content="Simule grátis quanto de CBS e IBS entra no preço de um produto ou serviço em 2026 e no sistema completo, com as reduções de 30%, 60% e alíquota zero.">
+<link rel="canonical" href="https://ericksantosdasilva600-creator.github.io/D-Conta/calculadoras/reforma-tributaria.html">
+<meta property="og:title" content="Calculadora da reforma tributária: CBS e IBS no preço | Dá Conta">
+<meta property="og:description" content="Simule grátis quanto de CBS e IBS entra no preço de um produto ou serviço em 2026 e no sistema completo, com as reduções de 30%, 60% e alíquota zero.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ericksantosdasilva600-creator.github.io/D-Conta/calculadoras/reforma-tributaria.html">
+<meta property="og:image" content="https://ericksantosdasilva600-creator.github.io/D-Conta/og.png">
+<meta name="theme-color" content="#0E4A3B">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guias/guia.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Calculadora da reforma tributária", "url": "https://ericksantosdasilva600-creator.github.io/D-Conta/calculadoras/reforma-tributaria.html", "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "inLanguage": "pt-BR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dá Conta", "item": "https://ericksantosdasilva600-creator.github.io/D-Conta/"}, {"@type": "ListItem", "position": 2, "name": "Calculadoras", "item": "https://ericksantosdasilva600-creator.github.io/D-Conta/calculadoras/"}, {"@type": "ListItem", "position": 3, "name": "Reforma tributária"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Em 2026 eu já pago CBS e IBS?", "acceptedAnswer": {"@type": "Answer", "text": "Não à parte. Em 2026 a CBS de 0,9% e o IBS de 0,1% aparecem na nota fiscal como teste e são abatidos do PIS e da Cofins de quem cumpre as obrigações da nota."}}, {"@type": "Question", "name": "Qual será a alíquota quando a reforma estiver completa?", "acceptedAnswer": {"@type": "Answer", "text": "Ainda não foi fixada. A estimativa do governo ao aprovar a lei era de cerca de 26,5% somando CBS e IBS. Por isso a calculadora deixa você mudar as alíquotas."}}, {"@type": "Question", "name": "O que quer dizer imposto por fora?", "acceptedAnswer": {"@type": "Answer", "text": "CBS e IBS são calculados sobre o preço sem o imposto e somados a ele. Com 26,5% sobre R$ 100, o preço final é R$ 126,50 e o imposto é cerca de 21% desse total."}}, {"@type": "Question", "name": "Quem tem redução de alíquota?", "acceptedAnswer": {"@type": "Answer", "text": "A lei prevê redução de 60% para serviços de educação e saúde, medicamentos e alguns alimentos, redução de 30% para algumas profissões regulamentadas e alíquota zero para os itens da cesta básica nacional."}}, {"@type": "Question", "name": "Quando ICMS, ISS, PIS e Cofins acabam?", "acceptedAnswer": {"@type": "Answer", "text": "PIS e Cofins saem em 2027, quando a CBS passa a ser cobrada. ICMS e ISS diminuem de 2029 a 2032 e acabam em 2033, quando o IBS fica completo."}}]}]}</script>
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="../?ver=1"><img src="../icon-192.png" alt="">Dá Conta</a><a class="small" href="../app/">Abrir o app</a></div></header>
+<main>
+<p class="crumbs"><a href="../?ver=1">Dá Conta</a> › <a href="./">Calculadoras</a></p>
+<h1>Calculadora da reforma tributária</h1>
+<p class="lead">Veja quanto de CBS e IBS entra no preço de um produto ou serviço, em 2026 e no sistema completo.</p>
+<form class="calc" data-calc="reforma">
+<label for="valor">Valor do produto ou serviço<input id="valor" type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 100"></label>
+<label for="incluso">Esse valor já inclui os impostos novos?<select id="incluso"><option value="nao" selected>Não, é o preço sem imposto</option><option value="sim">Sim, é o preço final</option></select></label>
+<label for="cenario">Cenário<select id="cenario"><option value="2026" selected>2026, ano de teste (CBS 0,9% + IBS 0,1%)</option><option value="2033">Sistema completo, simulação (CBS 8,8% + IBS 17,7%)</option><option value="livre">Escolher as alíquotas</option></select></label>
+<label for="cbs">Alíquota da CBS (%)<small> Federal. Troque se o seu contador indicar outra.</small><input id="cbs" type="number" inputmode="decimal" min="0" step="any" value="0.9"></label>
+<label for="ibs">Alíquota do IBS (%)<small> Estados e municípios.</small><input id="ibs" type="number" inputmode="decimal" min="0" step="any" value="0.1"></label>
+<label for="reducao">Tipo de produto ou serviço<select id="reducao"><option value="0" selected>Alíquota cheia (a maioria)</option><option value="30">Redução de 30% (algumas profissões regulamentadas)</option><option value="60">Redução de 60% (educação, saúde, medicamentos, alguns alimentos)</option><option value="100">Alíquota zero (cesta básica nacional)</option></select></label>
+<button type="submit">Calcular CBS e IBS</button>
+</form>
+<div id="resultado" tabindex="-1" aria-live="polite" hidden></div>
+<div id="depois" class="actions" hidden>
+<a class="cta" href="https://wa.me/?text=Simulei%20a%20reforma%20tribut%C3%A1ria%20no%20pre%C3%A7o.%20Fa%C3%A7a%20a%20sua%3A%20https%3A//ericksantosdasilva600-creator.github.io/D-Conta/calculadoras/reforma-tributaria.html" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+<a class="cta alt" href="../app/">Controlar meu dinheiro no Dá Conta</a>
+</div>
+<p class="more">Tudo roda no seu navegador e nada do que você digita é enviado. É uma simulação para entender a reforma: para emitir nota ou formar preço, confirme as alíquotas e o enquadramento com o seu contador.</p>
+<div class="ad-slot" hidden aria-label="Publicidade"></div>
+<article>
+<h2>O que muda</h2>
+<p>A reforma junta cinco tributos sobre o consumo em dois novos. A CBS, federal, substitui o PIS, a Cofins e parte do IPI. O IBS, de estados e municípios, substitui o ICMS e o ISS. Os dois são cobrados por fora: calculados sobre o preço sem imposto e somados a ele, como o IVA de outros países.</p>
+<h2>Ano a ano</h2>
+<p><b>2026:</b> teste. A nota fiscal mostra CBS de 0,9% e IBS de 0,1%, que não são pagos à parte e são abatidos do PIS e da Cofins. <b>2027 e 2028:</b> a CBS passa a ser cobrada e o PIS e a Cofins acabam. <b>2029 a 2032:</b> o ICMS e o ISS diminuem a cada ano enquanto o IBS cresce. <b>2033:</b> ICMS e ISS acabam e o sistema novo fica completo.</p>
+<h2>Por que a alíquota completa é uma simulação</h2>
+<p>As alíquotas de referência de 2027 em diante ainda dependem de cálculo do Tribunal de Contas da União e de resolução do Senado. A estimativa do governo ao aprovar a lei era de cerca de 26,5% somados, que usamos como ponto de partida. Mude os campos se surgir um número oficial.</p>
+<h2>A calculadora oficial</h2>
+<p>A Receita Federal publicou no GitHub, como código aberto, as ferramentas oficiais de cálculo da reforma para o regime regular e para o Simples Nacional, ainda em versão de teste. Empresas e contadores podem usá-las para conferir notas fiscais.</p>
+<h2>Perguntas frequentes</h2>
+<h3>Em 2026 eu já pago CBS e IBS?</h3>
+<p>Não à parte. Em 2026 a CBS de 0,9% e o IBS de 0,1% aparecem na nota fiscal como teste e são abatidos do PIS e da Cofins de quem cumpre as obrigações da nota.</p>
+<h3>Qual será a alíquota quando a reforma estiver completa?</h3>
+<p>Ainda não foi fixada. A estimativa do governo ao aprovar a lei era de cerca de 26,5% somando CBS e IBS. Por isso a calculadora deixa você mudar as alíquotas.</p>
+<h3>O que quer dizer imposto por fora?</h3>
+<p>CBS e IBS são calculados sobre o preço sem o imposto e somados a ele. Com 26,5% sobre R$ 100, o preço final é R$ 126,50 e o imposto é cerca de 21% desse total.</p>
+<h3>Quem tem redução de alíquota?</h3>
+<p>A lei prevê redução de 60% para serviços de educação e saúde, medicamentos e alguns alimentos, redução de 30% para algumas profissões regulamentadas e alíquota zero para os itens da cesta básica nacional. A lista exata está nos anexos da Lei Complementar 214/2025.</p>
+<h3>Quando ICMS, ISS, PIS e Cofins acabam?</h3>
+<p>PIS e Cofins saem em 2027, quando a CBS passa a ser cobrada. ICMS e ISS diminuem de 2029 a 2032 e acabam em 2033, quando o IBS fica completo.</p>
+</article>
+<div class="more"><b>Outras calculadoras</b><a href="salario-liquido.html">Calculadora de salário líquido</a><a href="vale-parcelar.html">Vale a pena parcelar?</a><a href="juros-compostos.html">Calculadora de juros compostos</a><a href="./">Todas as calculadoras</a></div>
+</main>
+<script src="calc.js"></script>
+<script src="../ads.js" defer></script>
+<script src="../conta.js" defer></script>
+</body>
+</html>
