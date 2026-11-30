@@ -41,3 +41,10 @@ Editar com o AI Producer (OpusClip): melhores trechos, sem erros nem pausas, leg
 - **Carrossel com IA (Lucas Pinheiro):** um conector personalizado (Carrossel IA, "Claude MCP") gera carrosséis de Instagram em 1 minuto. O Canva já está conectado e faz o mesmo papel.
 - **Agente de prospecção no LinkedIn (Jessica Miller, ProspectHalo):** conector que acha leads e manda mensagens de abordagem. Cuidado: automação de mensagens no LinkedIn viola as regras da plataforma e pode bloquear a conta; usar só para achar e organizar leads, com mensagens enviadas uma a uma.
 - **Cursos grátis de Git e GitHub (Luís Fernando):** "Aprenda Git em 1 hora" e "Como usar o GitHub para iniciantes", no YouTube. Bom para o Erick entender o que acontece no repositório.
+
+## Inspiração de design (reel de Gabriel Fagundes, 30/11/2026)
+Antes de desenhar uma página ou tela nova, olhar exemplos reais em vez de inventar do zero (evita a "cara de IA"):
+- **Curated** (https://curated.design): sites reais e bem feitos, separados por tipo. Bom para páginas de venda e de apresentação.
+- **60fps** (https://60fps.design): animações e telas dos melhores apps de iPhone. Bom para o app Dá Conta (transições, botões, listas).
+- **GetLayers** (provável https://www.getlayers.com, a confirmar): sites "de 10 mil" com o prompt que gerou cada um. Bom para pedir a uma IA um site no mesmo estilo.
+- Junto com a skill `ui-ux-pro-max` (paletas, pares de fontes e regras de usabilidade) e a regra da cor do botão.
