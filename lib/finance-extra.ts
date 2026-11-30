@@ -1,5 +1,5 @@
 import type { AppData, CreditCard, RecurringBill, Transaction, TransactionKind } from "./app-data";
-import { createId, isValidDateKey, localDateKey, localDayOf } from "./format";
+import { createId, daysBetweenKeys, isValidDateKey, localDateKey, localDayOf, shiftDateKey } from "./format";
 
 export const monthKey = (date = new Date()) => localDateKey(date).slice(0, 7);
 
@@ -305,11 +305,33 @@ export function monthSummary(data: AppData, month: string) {
   return { income, expense, balance: income - expense, categories: [...byCategory.entries()].sort((a, b) => b[1] - a[1]), habitRate: planned ? done / planned : null, tasksDone, count: inMonth.length };
 }
 
-const monthDiff = (from: string, to: string) => {
+export const monthDiff = (from: string, to: string) => {
   const [fy, fm] = from.split("-").map(Number);
   const [ty, tm] = to.split("-").map(Number);
   return (ty - fy) * 12 + (tm - fm);
 };
+
+/** Como mudar a data: ir para outro mês (mesmo dia), ir para uma data exata, ou somar/tirar dias. */
+export type DateChange = { kind: "month"; month: string } | { kind: "date"; date: string } | { kind: "days"; days: number };
+
+/**
+ * Novo `date` e `dueDate` de um movimento. O vencimento anda junto: no mesmo número de meses
+ * (mantendo o dia) ou no mesmo número de dias, e só existe se o movimento já tinha um.
+ */
+export function changeTransactionDate(t: Transaction, change: DateChange): Pick<Transaction, "date" | "dueDate"> {
+  if (change.kind === "month") {
+    const delta = monthDiff(t.date.slice(0, 7), change.month);
+    return {
+      date: dayInMonth(change.month, Number(t.date.slice(8, 10)) || 1),
+      dueDate: t.dueDate ? dayInMonth(addMonths(t.dueDate.slice(0, 7), delta), Number(t.dueDate.slice(8, 10)) || 1) : "",
+    };
+  }
+  const days = change.kind === "days" ? change.days : daysBetweenKeys(t.date, change.date);
+  return {
+    date: change.kind === "date" ? change.date : shiftDateKey(t.date, days),
+    dueDate: t.dueDate ? shiftDateKey(t.dueDate, days) : "",
+  };
+}
 
 /**
  * Cópia de um movimento para outro mês: mesmo dia (ou o último dia do mês, se ele não existir lá)
@@ -322,9 +344,7 @@ export function duplicateTransaction(t: Transaction, targetMonth: string, now = 
     installment: _installment, installmentGroup: _installmentGroup, recurringBillId: _recurring, ...rest
   } = t;
   void [_receiptId, _receiptPending, _receiptMime, _installment, _installmentGroup, _recurring];
-  const delta = monthDiff(t.date.slice(0, 7), targetMonth);
-  const date = dayInMonth(targetMonth, Number(t.date.slice(8, 10)) || 1);
-  const dueDate = t.dueDate ? dayInMonth(addMonths(t.dueDate.slice(0, 7), delta), Number(t.dueDate.slice(8, 10)) || 1) : "";
+  const { date, dueDate } = changeTransactionDate(t, { kind: "month", month: targetMonth });
   return {
     ...rest,
     id: createId(),

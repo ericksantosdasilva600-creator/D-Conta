@@ -16,6 +16,7 @@ import { CloudSyncBadge, useCloudSync } from "@/lib/cloud-sync";
 import { LOCAL_ONLY } from "@/lib/local-mode";
 import { AppearanceCard } from "@/components/AppearanceCard";
 import { AccountCard } from "@/components/AccountCard";
+import { DateFormatPicker } from "@/components/DateFormatPicker";
 import { addDemoData, hasDemoData, removeDemoData } from "@/lib/demo-data";
 import { normalizeStoredData } from "@/lib/app-data";
 
@@ -202,6 +203,7 @@ export default function SettingsScreen() {
           <SettingToggle title="Seguir o modo escuro do aparelho" description="Liga e desliga sozinho, junto com o celular ou o computador." value={data.themeMode === "auto"} onChange={(value) => updateData((current) => ({ ...current, themeMode: value ? "auto" : current.darkMode ? "dark" : "light" }))} />
           {data.themeMode !== "auto" ? <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.themeMode === "dark"} onChange={(value) => updateData((current) => ({ ...current, darkMode: value, themeMode: value ? "dark" : "light" }))} /> : null}
           <SettingToggle title="Reduzir movimento" description="Abra os diálogos sem a animação deslizante." value={data.reduceMotion} onChange={(value) => updateData((current) => ({ ...current, reduceMotion: value }))} />
+          <DateFormatPicker />
         </Card>
       </View>
       {LOCAL_ONLY ? (

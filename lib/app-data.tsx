@@ -2,12 +2,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Network from "expo-network";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
-import { isValidDateKey, localDateKey } from "@/lib/format";
+import { DATE_FORMAT_IDS, isValidDateKey, localDateKey, setDateFormat, type DateFormatId } from "@/lib/format";
 import { deleteCachedReceipt } from "@/lib/receipt-cache";
 import { LOCAL_ONLY } from "@/lib/local-mode";
 import { DEFAULT_PREFS, normalizePrefs, normalizeReminder, type NotificationPrefs, type Reminder } from "@/lib/reminders";
 import { normalizeSheets } from "@/lib/sheet-store";
 import { normalizeCreatedAt, normalizePlace } from "@/lib/transaction-fields";
+import { normalizeSimItems, type SimItem } from "@/lib/simulation";
 import type { SheetTab } from "@/lib/sheet-engine";
 
 export type Priority = "low" | "medium" | "high";
@@ -142,6 +143,8 @@ export type AppData = {
   darkMode: boolean;
   /** "auto" segue o modo escuro do aparelho. Dados antigos: darkMode true vira "dark"; o resto, "auto". */
   themeMode: ThemeMode;
+  /** Como as datas aparecem no app todo: "30 de nov", "30/11/2026" ou "30/11". */
+  dateFormat: DateFormatId;
   browserNotifications: boolean;
   focus: string[];
   reminders: Reminder[];
@@ -150,6 +153,8 @@ export type AppData = {
   tourDone: boolean;
   /** Aba Planilha (modo manual). Dados antigos não têm o campo: começa vazia. */
   sheets: SheetsData;
+  /** Cenário da simulação ("e se…"): fica separado dos movimentos reais. */
+  simulation: SimItem[];
 };
 
 export type ThemeMode = "auto" | "light" | "dark";
@@ -191,6 +196,7 @@ export function makeDefaultData(): AppData {
     studyItems: [],
     darkMode: false,
     themeMode: "auto",
+    dateFormat: "text",
     browserNotifications: false,
     focus: [],
     reminders: [],
@@ -198,6 +204,7 @@ export function makeDefaultData(): AppData {
     profile: { name: "", gender: "", country: "", state: "", source: "", occupation: "", interests: [], goal: "", ageRange: "" },
     tourDone: false,
     sheets: { tabs: [], activeTabId: "", financeLink: false },
+    simulation: [],
   };
 }
 
@@ -221,6 +228,7 @@ function normalizeExtras(saved: Record<string, unknown>) {
     studyItems: listOf<StudyItem>(saved.studyItems, (r) => typeof r.title === "string" ? { id: r.id as string, subjectId: stringValue(r.subjectId), title: r.title, kind: r.kind === "exam" || r.kind === "reading" ? r.kind : "assignment", dueDate: stringValue(r.dueDate), done: r.done === true } : null),
     darkMode: saved.darkMode === true,
     themeMode: (saved.themeMode === "light" || saved.themeMode === "dark" || saved.themeMode === "auto" ? saved.themeMode : saved.darkMode === true ? "dark" : "auto") as ThemeMode,
+    dateFormat: (DATE_FORMAT_IDS.includes(saved.dateFormat as DateFormatId) ? saved.dateFormat : "text") as DateFormatId,
     browserNotifications: saved.browserNotifications === true,
     focus: stringList(saved.focus),
     reminders: Array.isArray(saved.reminders) ? saved.reminders.map(normalizeReminder).filter((r): r is Reminder => r !== null) : [],
@@ -228,6 +236,7 @@ function normalizeExtras(saved: Record<string, unknown>) {
     profile: (() => { const r = asRecord(saved.profile); return { name: stringValue(r?.name).slice(0, 40), gender: stringValue(r?.gender), country: stringValue(r?.country), state: stringValue(r?.state), source: stringValue(r?.source), occupation: stringValue(r?.occupation), interests: stringList(r?.interests), goal: stringValue(r?.goal), ageRange: stringValue(r?.ageRange) }; })(),
     tourDone: saved.tourDone === true,
     sheets: normalizeSheets(saved.sheets),
+    simulation: normalizeSimItems(saved.simulation),
   };
 }
 
@@ -791,6 +800,8 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
     await retryStorage();
   }, [storageReady, recoverKey, data, retryStorage]);
   const recoverStorage = !storageReady && recoverKey ? recoverIgnoringInvalid : null;
+  // O formato da data vale para o app todo: avisa o módulo de datas antes de as telas desenharem.
+  setDateFormat(data.dateFormat);
   const value = useMemo(() => ({ data, updateData, loading, storageReady, storageError, retryStorage, recoverStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, updateSyncMeta: persistMeta, resetLocalData }), [data, updateData, loading, storageReady, storageError, retryStorage, recoverStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, persistMeta, resetLocalData]);
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }
