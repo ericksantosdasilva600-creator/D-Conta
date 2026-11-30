@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { router } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, ChoiceChips, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, ChoiceChips, EmptyState, Field, Header, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { DatePickerField } from "@/components/DatePickerField";
 import { StudyPanel } from "@/components/StudyPanel";
 import { useAppData, type Priority, type Task, type TaskStatus } from "@/lib/app-data";
@@ -97,7 +96,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · TAREFAS E ESTUDOS" title="Priorize o que importa." subtitle="Tarefas, prazos, provas e trabalhos." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · TAREFAS E ESTUDOS" title="Priorize o que importa." subtitle="Tarefas, prazos, provas e trabalhos." />
       <OfflineBanner />
       <StorageBanner />
       <ChoiceChips values={["Tarefas", "Estudos"]} selected={tab} onSelect={setTab} />

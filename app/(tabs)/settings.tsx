@@ -199,7 +199,8 @@ export default function SettingsScreen() {
         <SectionTitle title="Acessibilidade" />
         <Card>
           <View style={row}><View style={iconBox}><MaterialCommunityIcons name="eye-outline" size={20} color={C.green} /></View><View style={textColumn}><Text style={rowTitle}>Ajustes do aparelho</Text><Text style={rowSub}>O app respeita a escala do texto e os leitores de tela do celular.</Text></View></View>
-          <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.darkMode} onChange={(value) => updateData((current) => ({ ...current, darkMode: value }))} />
+          <SettingToggle title="Seguir o modo escuro do aparelho" description="Liga e desliga sozinho, junto com o celular ou o computador." value={data.themeMode === "auto"} onChange={(value) => updateData((current) => ({ ...current, themeMode: value ? "auto" : current.darkMode ? "dark" : "light" }))} />
+          {data.themeMode !== "auto" ? <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.themeMode === "dark"} onChange={(value) => updateData((current) => ({ ...current, darkMode: value, themeMode: value ? "dark" : "light" }))} /> : null}
           <SettingToggle title="Reduzir movimento" description="Abra os diálogos sem a animação deslizante." value={data.reduceMotion} onChange={(value) => updateData((current) => ({ ...current, reduceMotion: value }))} />
         </Card>
       </View>

@@ -1,8 +1,25 @@
 import { playSound } from "@/lib/sound-player";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { AppData } from "@/lib/app-data";
 import { eventsBetween } from "@/lib/reminders";
+
+/** "auto" acompanha o modo escuro do aparelho (e muda junto se a pessoa trocar com o app aberto). */
+export function useSystemDark() {
+  const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const [dark, setDark] = useState(() => query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const onChange = (e: MediaQueryListEvent) => setDark(e.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
+  }, [query]);
+  return dark;
+}
+
+export function resolveDark(mode: "auto" | "light" | "dark", systemDark: boolean) {
+  return mode === "dark" || (mode === "auto" && systemDark);
+}
 
 /** Modo escuro no site: inverte as cores da interface preservando o verde/azul da marca. */
 export function useWebDarkMode(enabled: boolean) {

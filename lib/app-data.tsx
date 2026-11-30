@@ -133,6 +133,8 @@ export type AppData = {
   studySubjects: StudySubject[];
   studyItems: StudyItem[];
   darkMode: boolean;
+  /** "auto" segue o modo escuro do aparelho. Dados antigos: darkMode true vira "dark"; o resto, "auto". */
+  themeMode: ThemeMode;
   browserNotifications: boolean;
   focus: string[];
   reminders: Reminder[];
@@ -141,6 +143,7 @@ export type AppData = {
   tourDone: boolean;
 };
 
+export type ThemeMode = "auto" | "light" | "dark";
 export type UserProfile = { name: string; gender: string; country: string; state: string; source: string; occupation: string; interests: string[]; goal: string; ageRange: string };
 
 // A chave legada permanece intacta após migração; os novos dados Dá Conta usam uma chave independente.
@@ -177,6 +180,7 @@ export function makeDefaultData(): AppData {
     studySubjects: [],
     studyItems: [],
     darkMode: false,
+    themeMode: "auto",
     browserNotifications: false,
     focus: [],
     reminders: [],
@@ -205,6 +209,7 @@ function normalizeExtras(saved: Record<string, unknown>) {
     studySubjects: listOf<StudySubject>(saved.studySubjects, (r) => typeof r.name === "string" ? { id: r.id as string, name: r.name } : null),
     studyItems: listOf<StudyItem>(saved.studyItems, (r) => typeof r.title === "string" ? { id: r.id as string, subjectId: stringValue(r.subjectId), title: r.title, kind: r.kind === "exam" || r.kind === "reading" ? r.kind : "assignment", dueDate: stringValue(r.dueDate), done: r.done === true } : null),
     darkMode: saved.darkMode === true,
+    themeMode: (saved.themeMode === "light" || saved.themeMode === "dark" || saved.themeMode === "auto" ? saved.themeMode : saved.darkMode === true ? "dark" : "auto") as ThemeMode,
     browserNotifications: saved.browserNotifications === true,
     focus: stringList(saved.focus),
     reminders: Array.isArray(saved.reminders) ? saved.reminders.map(normalizeReminder).filter((r): r is Reminder => r !== null) : [],

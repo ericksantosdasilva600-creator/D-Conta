@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { IconPicker, SoundPicker } from "@/components/ThemePickers";
 import { iconFor } from "@/lib/themes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityPicker, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, EmptyState, Field, Header, OfflineBanner, Page, PrimaryButton, PriorityPicker, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { useAppData, type Habit, type Priority } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, SANS, SERIF } from "@/lib/design";
@@ -87,7 +87,7 @@ export default function HabitsScreen() {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · HÁBITOS & SAÚDE" title={activeSection === "habits" ? "Um passo de cada vez." : "Cuide do seu ritmo."} subtitle="Rotinas e registros pessoais, no seu ritmo." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · HÁBITOS & SAÚDE" title={activeSection === "habits" ? "Um passo de cada vez." : "Cuide do seu ritmo."} subtitle="Rotinas e registros pessoais, no seu ritmo." />
       <OfflineBanner />
       <StorageBanner />
       <View style={modeRow}><ModeButton label="Hábitos" selected={activeSection === "habits"} onPress={() => setSection("habits")} /><ModeButton label="Saúde" selected={activeSection === "health"} onPress={() => setSection("health")} /></View>
