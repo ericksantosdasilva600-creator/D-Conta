@@ -1,15 +1,14 @@
 import { iconFor } from "@/lib/themes";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { router } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, ChoiceChips, EmptyState, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, ChoiceChips, EmptyState, Header, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { TransactionForm } from "@/components/TransactionForm";
 import { FinanceCharts } from "@/components/FinanceCharts";
 import { BudgetPanel } from "@/components/BudgetPanel";
 import { CreditCardPanel, DebtsPanel, GoalsPanel, ImportPanel, MonthSummaryPanel, RecurringBillsPanel } from "@/components/FinanceExtras";
-import { splitInstallments } from "@/lib/finance-extra";
-import { ACCOUNTS, accountLabel, useAppData, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
+import { removeTransactionAndUnpay, splitInstallments, syncBillPaid } from "@/lib/finance-extra";
+import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
 import { daysUntil, displayDate, localDateKey, money } from "@/lib/format";
@@ -76,15 +75,21 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
 
   const saveTransaction = (transaction: Transaction, categoryToAdd?: { kind: TransactionKind; name: string }, installments = 1) => {
     const isNew = !data.transactions.some((item) => item.id === transaction.id);
-    const created = isNew && installments > 1 ? splitInstallments(transaction, installments) : [transaction];
+    const created = isNew && installments > 1 ? splitInstallments(transaction, installments, data.creditCard) : [transaction];
     const existingCustom = categoryToAdd?.kind === "expense" ? data.customExpenseCategories : data.customIncomeCategories;
-    const duplicate = Boolean(categoryToAdd && existingCustom.some((item) => item.toLocaleLowerCase("pt-BR") === categoryToAdd.name.toLocaleLowerCase("pt-BR")));
-    const updated = {
+    const builtins = categoryToAdd?.kind === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+    // Compara também com as categorias que já vêm no app: "Mercado" não vira uma personalizada repetida.
+    const duplicate = Boolean(categoryToAdd && [...builtins, ...existingCustom].some((item) => item.toLocaleLowerCase("pt-BR") === categoryToAdd.name.toLocaleLowerCase("pt-BR")));
+    const previous = data.transactions.find((item) => item.id === transaction.id);
+    let updated: typeof data = {
       ...data,
       transactions: [...created, ...data.transactions.filter((item) => item.id !== transaction.id)],
       customExpenseCategories: categoryToAdd?.kind === "expense" && !duplicate ? [...data.customExpenseCategories, categoryToAdd.name] : data.customExpenseCategories,
       customIncomeCategories: categoryToAdd?.kind === "income" && !duplicate ? [...data.customIncomeCategories, categoryToAdd.name] : data.customIncomeCategories,
     };
+    // Editar o pagamento de uma conta fixa (pago/pendente ou outro mês) atualiza o "Paga" da conta.
+    updated = syncBillPaid(updated, previous?.recurringBillId, previous?.dueDate?.slice(0, 7));
+    updated = syncBillPaid(updated, transaction.recurringBillId, transaction.dueDate?.slice(0, 7));
     updateData(() => updated);
     void refreshLocalNotifications(updated);
     setEditing(null);
@@ -93,7 +98,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
 
   const removeTransaction = () => {
     if (!deleting) return;
-    const updated = { ...data, transactions: data.transactions.filter((item) => item.id !== deleting.id) };
+    const updated = removeTransactionAndUnpay(data, deleting.id);
     updateData(() => updated);
     void refreshLocalNotifications(updated);
     setDeleting(null);
@@ -101,7 +106,9 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   };
 
   const togglePaid = (transaction: Transaction) => {
-    const updated = { ...data, transactions: data.transactions.map((item) => item.id === transaction.id ? { ...item, paid: !item.paid } : item) };
+    const transactions = data.transactions.map((item) => item.id === transaction.id ? { ...item, paid: !item.paid } : item);
+    // Pagamento de conta fixa: pendente tira o "Paga" da conta naquele mês, pago coloca de volta.
+    const updated = syncBillPaid({ ...data, transactions }, transaction.recurringBillId, transaction.dueDate?.slice(0, 7));
     updateData(() => updated);
     void refreshLocalNotifications(updated);
     showToast(transaction.paid ? "Despesa marcada como pendente." : "Despesa paga; os lembretes foram atualizados.");
@@ -109,7 +116,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
 
   return (
     <Page>
-      <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Seu dinheiro, com clareza." : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Seu dinheiro, com clareza." : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} />
       <OfflineBanner />
       <StorageBanner />
       <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Importar"]} selected={section} onSelect={setSection} />
@@ -151,7 +158,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
       <PrimaryButton title="Novo movimento" onPress={openNew} icon="plus" />
       <View style={{ gap: 12 }}>
         <SectionTitle title="Movimentos" action={sortPriority ? "Mais recentes" : "Por prioridade"} onAction={() => setSortPriority((value) => !value)} />
-        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar local, categoria…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar movimentos financeiros" style={searchInput} returnKeyType="search" /><Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" onPress={() => setQuery("")}><MaterialCommunityIcons name="close-circle" size={18} color={query ? C.muted : "transparent"} /></Pressable></View>
+        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar local, categoria…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar movimentos financeiros" style={searchInput} returnKeyType="search" />{query ? <Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" onPress={() => setQuery("")}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : <View style={{ width: 18 }} />}</View>
         <View style={{ gap: 9 }}>
           <ChoiceChips values={["Tudo", "Despesas", "Receitas", "Pendentes"]} selected={filterKind === "all" ? "Tudo" : filterKind === "expense" ? "Despesas" : filterKind === "income" ? "Receitas" : "Pendentes"} onSelect={(value) => setFilterKind(value === "Despesas" ? "expense" : value === "Receitas" ? "income" : value === "Pendentes" ? "pending" : "all")} />
           <Pressable onPress={() => setMoreFilters((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: moreFilters }} style={moreFiltersBtn}>
@@ -199,7 +206,8 @@ function TransactionRow({ transaction, currency, onPress, onDelete, onTogglePaid
           {transaction.installment ? <Tag label={`Parcela ${transaction.installment}`} tone="muted" /> : null}
           {transaction.receiptUri ? <Tag label="Recibo" tone="blue" icon="receipt" /> : null}
         </View>
-        {transaction.kind === "expense" ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={transaction.paid ? "Marcar despesa como pendente" : "Marcar despesa como paga"} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : <Pressable onPress={(event) => { event.stopPropagation(); onDelete(); }} accessibilityRole="button" accessibilityLabel="Remover movimento" style={{ padding: 4 }}><MaterialCommunityIcons name="delete-outline" size={18} color={C.muted} /></Pressable>}
+        {transaction.kind === "expense" ? <Pressable onPress={(event) => { event.stopPropagation(); onTogglePaid(); }} accessibilityRole="button" accessibilityLabel={`${transaction.paid ? "Marcar como pendente" : "Marcar como paga"}: ${transaction.merchant || "despesa"}`} style={paidAction}><MaterialCommunityIcons name={transaction.paid ? "checkbox-marked-circle-outline" : "circle-outline"} size={17} color={C.green} /><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{transaction.paid ? "Paga" : "Marcar paga"}</Text></Pressable> : null}
+        <Pressable onPress={(event) => { event.stopPropagation(); onDelete(); }} accessibilityRole="button" accessibilityLabel={`Remover ${transaction.merchant || "movimento"}, ${money(transaction.amount, currency)}`} hitSlop={10} style={{ padding: 4, marginLeft: 4 }}><MaterialCommunityIcons name="delete-outline" size={18} color={C.muted} /></Pressable>
       </View>
       {transaction.notes ? <Text numberOfLines={2} style={{ color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 18 }}>{transaction.notes}</Text> : null}
     </Pressable>

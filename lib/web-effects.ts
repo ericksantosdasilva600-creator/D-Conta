@@ -1,8 +1,25 @@
 import { playSound } from "@/lib/sound-player";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { AppData } from "@/lib/app-data";
 import { eventsBetween } from "@/lib/reminders";
+
+/** "auto" acompanha o modo escuro do aparelho (e muda junto se a pessoa trocar com o app aberto). */
+export function useSystemDark() {
+  const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const [dark, setDark] = useState(() => query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const onChange = (e: MediaQueryListEvent) => setDark(e.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
+  }, [query]);
+  return dark;
+}
+
+export function resolveDark(mode: "auto" | "light" | "dark", systemDark: boolean) {
+  return mode === "dark" || (mode === "auto" && systemDark);
+}
 
 /** Modo escuro no site: inverte as cores da interface preservando o verde/azul da marca. */
 export function useWebDarkMode(enabled: boolean) {
@@ -44,12 +61,13 @@ const FIRED_KEY = "nyvo.reminders.fired";
  * Relógio dos lembretes no site: a cada 15 s verifica o que deveria ter tocado.
  * Avisos perdidos enquanto o Dá Conta estava fechado (até 6 h) aparecem ao abrir.
  */
-export function useReminderScheduler(data: AppData, onFire: (title: string, body: string) => void) {
+export function useReminderScheduler(data: AppData, onFire: (title: string, body: string) => void, ready = true) {
   const dataRef = useRef(data);
   const fireRef = useRef(onFire);
   useEffect(() => { dataRef.current = data; fireRef.current = onFire; });
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    // Só começa depois de carregar os dados salvos; senão o primeiro tick grava "agora" e apaga a janela de avisos perdidos.
+    if (!ready || Platform.OS !== "web" || typeof window === "undefined") return;
     const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
     const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
     const tick = () => {
@@ -59,7 +77,7 @@ export function useReminderScheduler(data: AppData, onFire: (title: string, body
       write(LAST_KEY, String(now.getTime()));
       if (from >= now) return;
       let fired: string[] = [];
-      try { fired = JSON.parse(read(FIRED_KEY) || "[]"); } catch { fired = []; }
+      try { const parsed: unknown = JSON.parse(read(FIRED_KEY) || "[]"); fired = Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === "string") : []; } catch { fired = []; }
       const events = eventsBetween(dataRef.current, from, now, 50).filter((e) => !fired.includes(e.key));
       if (!events.length) return;
       write(FIRED_KEY, JSON.stringify([...fired, ...events.map((e) => e.key)].slice(-400)));
@@ -81,5 +99,5 @@ export function useReminderScheduler(data: AppData, onFire: (title: string, body
     const onVisible = () => { if (document.visibilityState === "visible") tick(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); };
-  }, []);
+  }, [ready]);
 }

@@ -11,6 +11,7 @@ import { DatePickerField } from "@/components/DatePickerField";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { C, SANS } from "@/lib/design";
 import { createId, isValidDateKey, localDateKey, parseAmount } from "@/lib/format";
+import { LOCAL_ONLY } from "@/lib/local-mode";
 
 async function keepReceipt(uri: string, base64?: string | null) {
   if (Platform.OS === "web") return base64 ? `data:image/jpeg;base64,${base64}` : uri;
@@ -107,16 +108,19 @@ export function TransactionForm({ visible, initial, defaultScope = "personal", o
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9 });
       if (!result.canceled && result.assets[0]) {
         const asset = result.assets[0];
-        const targetWidth = Math.min(asset.width || 1600, 1600);
-        let processed = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: targetWidth } }], { compress: 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+        // No site (modo local) o recibo fica dentro do localStorage, que tem uns 5 MB no total: imagem bem menor.
+        const smallWeb = Platform.OS === "web" && LOCAL_ONLY;
+        const targetWidth = Math.min(asset.width || 1600, smallWeb ? 900 : 1600);
+        let processed = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: targetWidth } }], { compress: smallWeb ? 0.55 : 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
         const byteLength = (value: string) => Math.floor(value.length * 3 / 4) - (value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0);
-        if (!processed.base64 || byteLength(processed.base64) > 1.5 * 1024 * 1024) {
-          processed = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: Math.min(targetWidth, 1200) } }], { compress: 0.45, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+        const softLimit = smallWeb ? 250 * 1024 : 1.5 * 1024 * 1024;
+        if (!processed.base64 || byteLength(processed.base64) > softLimit) {
+          processed = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: Math.min(targetWidth, smallWeb ? 700 : 1200) } }], { compress: smallWeb ? 0.4 : 0.45, format: ImageManipulator.SaveFormat.JPEG, base64: true });
         }
         if (!processed.base64 || byteLength(processed.base64) > 1.5 * 1024 * 1024) throw new Error("A imagem excede o limite de 1,5 MB após compressão.");
         setReceiptUri(await keepReceipt(processed.uri, processed.base64));
         setReceiptId(undefined);
-        setReceiptPendingBase64(processed.base64);
+        setReceiptPendingBase64(LOCAL_ONLY ? undefined : processed.base64);
         setReceiptMimeType("image/jpeg");
       }
     } catch {
@@ -137,6 +141,7 @@ export function TransactionForm({ visible, initial, defaultScope = "personal", o
       category: categoryToAdd?.name ?? category, date, dueDate: kind === "expense" ? dueDate : "",
       paid: kind === "expense" ? paid : true, priority, notes: notes.trim(), receiptUri, scope, account,
       ...(initial?.installment ? { installment: initial.installment, installmentGroup: initial.installmentGroup } : {}),
+      ...(initial?.recurringBillId ? { recurringBillId: initial.recurringBillId } : {}),
       ...(icon ? { icon } : {}),
       ...(receiptId ? { receiptId } : {}),
       ...(receiptPendingBase64 ? { receiptPendingBase64 } : {}),

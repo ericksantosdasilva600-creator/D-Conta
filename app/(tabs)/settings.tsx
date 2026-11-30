@@ -64,7 +64,7 @@ export default function SettingsScreen() {
       await refreshLocalNotifications(updated);
       showToast("Notificações ativadas neste aparelho.");
     } else {
-      showToast("Sem autorização, os vencimentos e hábitos continuam visíveis na aplicação.");
+      showToast("Sem autorização, os vencimentos e hábitos continuam visíveis no app.");
     }
     setWorking(false);
   };
@@ -80,7 +80,12 @@ export default function SettingsScreen() {
     if (categories.some((item) => item.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR") && item !== original)) { setCategoryError("Já existe uma categoria com esse nome."); return; }
     const nextCategories = original ? categories.map((item) => item === original ? name : item) : [...categories, name];
     const transactions = original ? data.transactions.map((item) => item.kind === categoryDraft.kind && item.category === original ? { ...item, category: name } : item) : data.transactions;
-    updateData((current) => ({ ...current, [key]: nextCategories, transactions }));
+    const renameExpense = Boolean(original) && categoryDraft.kind === "expense";
+    updateData((current) => ({
+      ...current, [key]: nextCategories, transactions,
+      budgets: renameExpense ? current.budgets.map((b) => b.category === original ? { ...b, category: name } : b) : current.budgets,
+      recurringBills: renameExpense ? current.recurringBills.map((b) => b.category === original ? { ...b, category: name } : b) : current.recurringBills,
+    }));
     setCategoryDraft(null); setCategoryValue(""); setCategoryError("");
     showToast(original ? "Categoria renomeada." : "Categoria criada.");
   };
@@ -106,7 +111,7 @@ export default function SettingsScreen() {
         await resetLocalData();
       } else {
         const allKeys = await AsyncStorage.getAllKeys();
-        const appKeys = allKeys.filter((key) => key === STORAGE_KEY || key === LEGACY_STORAGE_KEY || key === STORAGE_MIGRATION_BACKUP_KEY || key === STORAGE_RECOVERY_BACKUP_KEY || key.startsWith(`${STORAGE_MIGRATION_BACKUP_KEY}.`) || key.startsWith(`${STORAGE_RECOVERY_BACKUP_KEY}.`));
+        const appKeys = allKeys.filter((key) => key === STORAGE_KEY || key === LEGACY_STORAGE_KEY || key === STORAGE_MIGRATION_BACKUP_KEY || key === STORAGE_RECOVERY_BACKUP_KEY || key === `${STORAGE_KEY}.before-restore` || key.startsWith(`${STORAGE_MIGRATION_BACKUP_KEY}.`) || key.startsWith(`${STORAGE_RECOVERY_BACKUP_KEY}.`));
         await AsyncStorage.multiRemove(appKeys);
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(reset));
         updateData(() => reset);
@@ -194,7 +199,8 @@ export default function SettingsScreen() {
         <SectionTitle title="Acessibilidade" />
         <Card>
           <View style={row}><View style={iconBox}><MaterialCommunityIcons name="eye-outline" size={20} color={C.green} /></View><View style={textColumn}><Text style={rowTitle}>Ajustes do aparelho</Text><Text style={rowSub}>O app respeita a escala do texto e os leitores de tela do celular.</Text></View></View>
-          <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.darkMode} onChange={(value) => updateData((current) => ({ ...current, darkMode: value }))} />
+          <SettingToggle title="Seguir o modo escuro do aparelho" description="Liga e desliga sozinho, junto com o celular ou o computador." value={data.themeMode === "auto"} onChange={(value) => updateData((current) => ({ ...current, themeMode: value ? "auto" : current.darkMode ? "dark" : "light" }))} />
+          {data.themeMode !== "auto" ? <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.themeMode === "dark"} onChange={(value) => updateData((current) => ({ ...current, darkMode: value, themeMode: value ? "dark" : "light" }))} /> : null}
           <SettingToggle title="Reduzir movimento" description="Abra os diálogos sem a animação deslizante." value={data.reduceMotion} onChange={(value) => updateData((current) => ({ ...current, reduceMotion: value }))} />
         </Card>
       </View>
@@ -233,7 +239,7 @@ export default function SettingsScreen() {
         </Card>
       </View>
 
-      <AppModal visible={restoreOpen} title="Restaurar backup" subtitle="Cole o texto do backup que você copiou antes. Os dados atuais deste navegador serão substituídos." onClose={() => setRestoreOpen(false)} footer={<View style={{ gap: 9 }}><PrimaryButton title="Restaurar dados" icon="backup-restore" onPress={() => { const restored = parseBackup(restoreText); if (!restored) { setRestoreError("Esse texto não é um backup válido do Dá Conta."); return; } updateData(() => ({ ...restored, onboarded: true })); setRestoreOpen(false); showToast("Backup restaurado."); }} /><PrimaryButton title="Escolher arquivo .json" tone="light" icon="file-upload-outline" onPress={() => pickBackupFile((text) => setRestoreText(text))} /></View>}>
+      <AppModal visible={restoreOpen} title="Restaurar backup" subtitle="Cole o texto do backup que você copiou antes. Os dados atuais deste navegador serão substituídos." onClose={() => setRestoreOpen(false)} footer={<View style={{ gap: 9 }}><PrimaryButton title="Restaurar dados" icon="backup-restore" onPress={() => { const restored = parseBackup(restoreText); if (!restored) { setRestoreError("Esse texto não é um backup válido do Dá Conta."); return; } const restore = (kept: boolean) => { updateData(() => ({ ...restored, onboarded: true })); setRestoreOpen(false); showToast(kept ? "Backup restaurado. Uma cópia dos dados anteriores foi guardada neste navegador." : "Backup restaurado. Não houve espaço para guardar uma cópia dos dados anteriores."); }; const previous = { ...data, transactions: data.transactions.map((t) => t.receiptUri?.startsWith("data:") ? { ...t, receiptUri: "" } : t) }; AsyncStorage.setItem(`${STORAGE_KEY}.before-restore`, JSON.stringify(previous)).then(() => restore(true), () => restore(false)); }} /><PrimaryButton title="Escolher arquivo .json" tone="light" icon="file-upload-outline" onPress={() => pickBackupFile((text) => setRestoreText(text))} /></View>}>
         <Field label="Texto do backup" value={restoreText} onChangeText={(value) => { setRestoreText(value); setRestoreError(""); }} multiline placeholder='{"transactions": [...]}' style={{ minHeight: 120 }} />
         {restoreError ? <Text accessibilityRole="alert" style={{ color: C.danger, fontFamily: SANS, fontSize: 12 }}>{restoreError}</Text> : null}
       </AppModal>

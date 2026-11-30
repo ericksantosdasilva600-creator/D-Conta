@@ -1,3 +1,4 @@
+import { habitStreak } from "@/lib/habit-streak";
 import React, { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -9,7 +10,7 @@ import { OverdueBanner, SecondBrainModal } from "@/components/SecondBrain";
 import { greeting, tipFor } from "@/lib/brand";
 import { useOptionalSupabaseSync } from "@/lib/supabase-sync";
 import { hasDemoData, removeDemoData } from "@/lib/demo-data";
-import { billStatus, cardInvoices, currentInvoiceMonth, payBill } from "@/lib/finance-extra";
+import { addMonths, billStatus, cardInvoices, markTransactionPaid, monthKey, payBill, shownAsBill } from "@/lib/finance-extra";
 import { C, SANS } from "@/lib/design";
 import { daysUntil, displayDate, localDateKey, money } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -26,19 +27,6 @@ function tipAction(tip: string): { label: string; path: "/tasks" | "/finance" | 
   if (/ideia|nota|anot/.test(t)) return { label: "Abrir Anotações", path: "/notes" };
   return null;
 }
-function habitStreak(completedByDate: Record<string, string[]>, today: string) {
-  let streak = 0;
-  const d = new Date(`${today}T12:00:00`);
-  if (!(completedByDate[today] ?? []).length) d.setDate(d.getDate() - 1);
-  for (;;) {
-    const key = localDateKey(d);
-    if (!(completedByDate[key] ?? []).length) break;
-    streak += 1;
-    d.setDate(d.getDate() - 1);
-  }
-  return streak;
-}
-
 type CaptureTarget = "notes" | "finance" | "habit" | "health" | "tasks";
 
 export function DashboardScreen() {
@@ -65,22 +53,37 @@ export function DashboardScreen() {
   const rawDateLabel = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const dueItems = useMemo(() => {
     const items: { key: string; title: string; detail: string; days: number; amount: number; onPay?: () => void }[] = [];
+    // Olha este mês e o próximo: no fim do mês, a conta do dia 2 já aparece (como nos avisos).
+    const m0 = monthKey(), months = [m0, addMonths(m0, 1)];
+    // Conta do mês passado que ficou sem pagar continua aparecendo como atrasada, mas só quando
+    // há sinal de que ela já existia (algum mês anterior pago), para conta nova não surgir atrasada.
+    const prev = addMonths(m0, -1);
+    const prevShown = new Set<string>();
     data.recurringBills.filter((b) => b.active).forEach((bill) => {
-      const st = billStatus(bill);
-      if (!st.paid && st.days <= 5) items.push({ key: `bill-${bill.id}`, title: bill.name, detail: "Conta fixa", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill)); toast(`${bill.name} paga.`); } });
+      if (!bill.paidMonths.includes(prev) && bill.paidMonths.some((pm) => pm < prev)) {
+        const st = billStatus(bill, prev);
+        if (st.days < 0) prevShown.add(bill.id);
+        if (st.days < 0) items.push({ key: `bill-${bill.id}-${prev}`, title: bill.name, detail: "Conta fixa do mês passado", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, prev)); toast(`${bill.name} paga.`); } });
+      }
+      for (const m of months) {
+        const st = billStatus(bill, m);
+        if (st.paid || st.days > 5 || (m !== m0 && st.days < 0)) continue;
+        items.push({ key: `bill-${bill.id}-${m}`, title: bill.name, detail: "Conta fixa", days: st.days, amount: bill.amount, onPay: () => { updateData((c) => payBill(c, bill, m)); toast(`${bill.name} paga.`); } });
+      }
     });
-    data.transactions.filter((t) => t.kind === "expense" && !t.paid && t.dueDate).forEach((t) => {
+    data.transactions.filter((t) => t.kind === "expense" && !t.paid && t.dueDate && !shownAsBill(data.recurringBills, t, months) && !(t.recurringBillId && prevShown.has(t.recurringBillId) && t.dueDate.startsWith(prev))).forEach((t) => {
       const d = daysUntil(t.dueDate);
-      if (d !== null && d <= 5) items.push({ key: `tx-${t.id}`, title: t.merchant, detail: "Despesa pendente", days: d, amount: t.amount, onPay: () => { updateData((c) => ({ ...c, transactions: c.transactions.map((x) => x.id === t.id ? { ...x, paid: true } : x) })); toast("Despesa marcada como paga."); } });
+      if (d !== null && d <= 5) items.push({ key: `tx-${t.id}`, title: t.merchant, detail: "Despesa pendente", days: d, amount: t.amount, onPay: () => { updateData((c) => markTransactionPaid(c, t.id)); toast("Despesa marcada como paga."); } });
     });
-    const invoice = cardInvoices(data.transactions, data.creditCard).find((i) => i.month === currentInvoiceMonth(data.creditCard));
-    if (invoice && invoice.total > 0) { const d = daysUntil(invoice.dueDate); if (d !== null && d >= 0 && d <= 7) items.push({ key: "card", title: "Fatura do cartão", detail: `Vence ${displayDate(invoice.dueDate)}`, days: d, amount: invoice.total }); }
+    // A fatura que vence nos próximos dias costuma ser a que já fechou (mês anterior ao atual), então olha todas.
+    const invoice = cardInvoices(data.transactions, data.creditCard).find((i) => { const d = daysUntil(i.dueDate); return i.total > 0 && d !== null && d >= 0 && d <= 7; });
+    if (invoice) { const d = daysUntil(invoice.dueDate); if (d !== null) items.push({ key: "card", title: "Fatura do cartão", detail: `Vence ${displayDate(invoice.dueDate)}`, days: d, amount: invoice.total }); }
     return items.sort((a, b) => a.days - b.days);
   }, [data.recurringBills, data.transactions, data.creditCard, updateData]);
   const tasksToday = openTasks.filter((task) => task.dueDate && task.dueDate <= today).slice(0, 5);
   const studySoon = data.studyItems.filter((item) => !item.done && item.dueDate && (daysUntil(item.dueDate) ?? 99) <= 3).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3);
   const doneToday = plannedHabits.filter((h) => completed.includes(h.id)).length;
-  const streak = habitStreak(data.completedByDate, today);
+  const streak = habitStreak(data.completedByDate, data.habits, today);
   const toggleHabit = (id: string) => {
     const wasDone = completed.includes(id);
     updateData((c) => { const list = c.completedByDate[today] ?? []; return { ...c, completedByDate: { ...c.completedByDate, [today]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } }; });
@@ -111,7 +114,7 @@ export function DashboardScreen() {
 
   return (
     <Page>
-      <Header eyebrow={`DÁ CONTA · ${dateLabel.toUpperCase()}`} title="Hoje." subtitle={data.profile.name ? `${greeting(data.profile.name)} O que importa agora, numa tela só.` : "O que importa agora, numa tela só."} right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow={`DÁ CONTA · ${dateLabel.toUpperCase()}`} title="Hoje." subtitle={data.profile.name ? `${greeting(data.profile.name)} O que importa agora, numa tela só.` : "O que importa agora, numa tela só."} right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
       <OfflineBanner />
       <StorageBanner />
       {hasDemoData(data) ? <Pressable onPress={() => { updateData((c) => removeDemoData(c)); showToast("Dados de exemplo removidos."); }} accessibilityRole="button" style={demoBanner}><MaterialCommunityIcons name="flask-outline" size={18} color="#80611E" /><Text style={{ flex: 1, color: "#80611E", fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Você está vendo dados de exemplo. Toque para remover e começar com os seus.</Text></Pressable> : null}
@@ -213,7 +216,7 @@ export function DashboardScreen() {
       <AppModal visible={captureOpen} title="O que você quer adicionar?" subtitle="Escolha um tipo de registro. Você pode completar os detalhes no formulário seguinte." onClose={() => setCaptureOpen(false)}>
         <CaptureOption icon="note-plus-outline" title="Nota rápida" detail="Uma ideia, anotação ou referência" onPress={() => openCapture("notes")} />
         <CaptureOption icon="cash-plus" title="Movimento financeiro" detail="Receita ou despesa pessoal ou de viagem" onPress={() => openCapture("finance")} />
-        <CaptureOption icon="checkbox-marked-circle-outline" title="Novo hábito" detail="Crie uma rotina semanal e define um lembrete" onPress={() => openCapture("habit")} />
+        <CaptureOption icon="checkbox-marked-circle-outline" title="Novo hábito" detail="Crie uma rotina semanal e defina um lembrete" onPress={() => openCapture("habit")} />
         <CaptureOption icon="heart-plus-outline" title="Registro de saúde" detail="Água, atividade física, leitura ou estudo" onPress={() => openCapture("health")} />
         <CaptureOption icon="playlist-plus" title="Tarefa" detail="Próximo passo, prioridade ou prazo" onPress={() => openCapture("tasks")} />
       </AppModal>

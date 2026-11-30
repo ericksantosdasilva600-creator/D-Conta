@@ -1,10 +1,11 @@
+import { habitStreak } from "@/lib/habit-streak";
 import React, { useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { IconPicker, SoundPicker } from "@/components/ThemePickers";
 import { iconFor } from "@/lib/themes";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityPicker, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, EmptyState, Field, Header, OfflineBanner, Page, PrimaryButton, PriorityPicker, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { useAppData, type Habit, type Priority } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, SANS, SERIF } from "@/lib/design";
@@ -12,7 +13,7 @@ import { createId, localDateKey } from "@/lib/format";
 import { refreshLocalNotifications } from "@/lib/local-notifications";
 import { HealthTracker } from "@/components/HealthTracker";
 
-const DAYS = [{ label: "Se", value: 1 }, { label: "Te", value: 2 }, { label: "Qa", value: 3 }, { label: "Qi", value: 4 }, { label: "Sx", value: 5 }, { label: "Sa", value: 6 }, { label: "Do", value: 0 }];
+const DAYS = [{ label: "Seg", value: 1 }, { label: "Ter", value: 2 }, { label: "Qua", value: 3 }, { label: "Qui", value: 4 }, { label: "Sex", value: 5 }, { label: "Sáb", value: 6 }, { label: "Dom", value: 0 }];
 type ViewMode = "today" | "all" | "history" | "archived";
 
 export default function HabitsScreen() {
@@ -37,13 +38,7 @@ export default function HabitsScreen() {
     ? data.habits.filter((habit) => habit.weekdays.includes(weekday) || completed.includes(habit.id))
     : scheduledHabits;
   const doneCount = focusedHabits.filter((habit) => completed.includes(habit.id)).length;
-  const streakDays = useMemo(() => {
-    const cursor = new Date(`${today}T12:00:00`);
-    if (!(data.completedByDate[today] ?? []).length) cursor.setDate(cursor.getDate() - 1);
-    let total = 0;
-    while ((data.completedByDate[localDateKey(cursor)] ?? []).length) { total += 1; cursor.setDate(cursor.getDate() - 1); }
-    return total;
-  }, [today, data.completedByDate]);
+  const streakDays = useMemo(() => habitStreak(data.completedByDate, data.habits, today), [today, data.completedByDate, data.habits]);
   const visibleHabits = useMemo(() => {
     const selected = mode === "archived" ? data.habits.filter((habit) => habit.archived) : mode === "all" ? activeHabits : mode === "history" ? focusedHabits : scheduledHabits;
     const normalized = query.trim().toLocaleLowerCase("pt-BR");
@@ -55,14 +50,14 @@ export default function HabitsScreen() {
 
   const notify = (message: string) => { toast(message); };
   const toggleDone = (habit: Habit, dateKey = checklistDate) => {
-    let isCompleted = false;
+    // Decide antes da atualização: o React pode rodar a função de setData mais tarde.
+    const isCompleted = !(data.completedByDate[dateKey] ?? []).includes(habit.id);
     updateData((current) => {
       const completedOnDate = current.completedByDate[dateKey] ?? [];
-      isCompleted = !completedOnDate.includes(habit.id);
-      const nextForDay = isCompleted ? [...completedOnDate, habit.id] : completedOnDate.filter((id) => id !== habit.id);
+      const nextForDay = isCompleted ? (completedOnDate.includes(habit.id) ? completedOnDate : [...completedOnDate, habit.id]) : completedOnDate.filter((id) => id !== habit.id);
       return { ...current, completedByDate: { ...current.completedByDate, [dateKey]: nextForDay } };
     });
-    const completeNow = isCompleted && focusedHabits.length > 0 && completed.length + 1 >= focusedHabits.length;
+    const completeNow = isCompleted && focusedHabits.some((h) => h.id === habit.id) && focusedHabits.every((h) => h.id === habit.id || completed.includes(h.id));
     notify(isCompleted ? completeNow ? dateKey === today ? "Rotinas de hoje concluídas. Bom trabalho — siga no seu ritmo." : "Checklist deste dia concluída. Bom trabalho." : `Hábito marcado em ${formatHistoryDate(dateKey)}.` : `Check-in removido de ${formatHistoryDate(dateKey)}.`);
   };
   const moveHistoryDate = (days: number) => {
@@ -92,7 +87,7 @@ export default function HabitsScreen() {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · HÁBITOS & SAÚDE" title={activeSection === "habits" ? "Um passo de cada vez." : "Cuide do seu ritmo."} subtitle="Rotinas e registros pessoais, no seu ritmo." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · HÁBITOS & SAÚDE" title={activeSection === "habits" ? "Um passo de cada vez." : "Cuide do seu ritmo."} subtitle="Rotinas e registros pessoais, no seu ritmo." />
       <OfflineBanner />
       <StorageBanner />
       <View style={modeRow}><ModeButton label="Hábitos" selected={activeSection === "habits"} onPress={() => setSection("habits")} /><ModeButton label="Saúde" selected={activeSection === "health"} onPress={() => setSection("health")} /></View>
@@ -101,13 +96,13 @@ export default function HabitsScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><MaterialCommunityIcons name="calendar-check-outline" size={19} color="rgba(255,255,255,0.78)" /><Text style={progressEyebrow}>{mode === "history" ? "HISTÓRICO DA CHECKLIST" : "CHECKLIST DE HOJE"}</Text></View>
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10 }}><Text style={progressTitle}>{focusedHabits.length ? `${doneCount} de ${focusedHabits.length} feitos` : mode === "history" ? "Sem rotinas neste dia" : "Sua lista começa aqui"}</Text><Text style={progressPercent}>{focusedHabits.length ? `${Math.round((doneCount / focusedHabits.length) * 100)}%` : "—"}</Text></View>
         <View style={progressTrack}><View style={[progressFill, { width: `${focusedHabits.length ? (doneCount / focusedHabits.length) * 100 : 0}%` }]} /></View>
-        <Text style={progressHint}>{mode === "history" ? focusedHabits.length ? doneCount === focusedHabits.length ? "Todas as rotinas previstas ficaram marcadas nesse dia." : "Consulte ou ajusta os check-ins salvos para esta data." : "Não há rotinas previstas para esta data. Use as setas para consultar outro dia." : focusedHabits.length ? doneCount === focusedHabits.length ? "Tudo feito. Aproveite esse momento." : "Cada marca conta. Continue no seu ritmo." : "Escolha dias e hora para criar sua primeira rotina."}</Text>
+        <Text style={progressHint}>{mode === "history" ? focusedHabits.length ? doneCount === focusedHabits.length ? "Todas as rotinas previstas ficaram marcadas nesse dia." : "Consulte ou ajuste os check-ins salvos para esta data." : "Não há rotinas previstas para esta data. Use as setas para consultar outro dia." : focusedHabits.length ? doneCount === focusedHabits.length ? "Tudo feito. Aproveite esse momento." : "Cada marca conta. Continue no seu ritmo." : "Escolha dias e hora para criar sua primeira rotina."}</Text>
         {mode === "today" ? <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 9 }}><Tag label={streakDays ? `${streakDays} ${streakDays === 1 ? "dia" : "dias"} com check-in em sequência` : "A sequência começa quando você quiser"} icon="calendar-star" tone="green" /><Text style={streakHint}>Um check-in conta; uma pausa não apaga o histórico.</Text></View> : null}
       </Card>
       <PrimaryButton title="Novo hábito" icon="plus" onPress={() => { setEditing(null); setFormOpen(true); }} />
       <View style={{ gap: 12 }}>
         <SectionTitle title="Suas rotinas" action={mode === "archived" ? "Ver de hoje" : "Arquivados"} onAction={() => setMode(mode === "archived" ? "today" : "archived")} />
-        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={18} color={C.muted} /><TextInput value={query} onChangeText={setQuery} accessibilityLabel="Pesquisar hábitos" placeholder="Pesquisar hábitos…" placeholderTextColor={C.muted} style={searchInput} /><Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" onPress={() => setQuery("")}><MaterialCommunityIcons name="close-circle" size={18} color={query ? C.muted : "transparent"} /></Pressable></View>
+        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={18} color={C.muted} /><TextInput value={query} onChangeText={setQuery} accessibilityLabel="Pesquisar hábitos" placeholder="Pesquisar hábitos…" placeholderTextColor={C.muted} style={searchInput} />{query ? <Pressable accessibilityRole="button" accessibilityLabel="Limpar pesquisa" onPress={() => setQuery("")}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : <View style={{ width: 18 }} />}</View>
         <View style={{ gap: 9 }}>
           <View style={modeRow}><ModeButton label="Hoje" selected={mode === "today"} onPress={() => setMode("today")} /><ModeButton label="Todos" selected={mode === "all"} onPress={() => setMode("all")} /><ModeButton label="Histórico" selected={mode === "history"} onPress={() => setMode("history")} /><ModeButton label="Arquivo" selected={mode === "archived"} onPress={() => setMode("archived")} /></View>
           {mode === "history" ? <View style={dateNavigator}><Pressable onPress={() => moveHistoryDate(-1)} accessibilityRole="button" accessibilityLabel="Consultar dia anterior" style={dateArrow}><MaterialCommunityIcons name="chevron-left" size={22} color={C.greenDark} /></Pressable><View style={{ flex: 1, alignItems: "center", gap: 2 }}><Text accessibilityRole="header" style={dateHeading}>{formatHistoryDate(historyDate)}</Text><Text style={dateHint}>{historyDate === today ? "Hoje" : "Check-ins salvos"}</Text></View><Pressable onPress={() => moveHistoryDate(1)} disabled={historyDate >= today} accessibilityRole="button" accessibilityLabel="Consultar dia seguinte" accessibilityState={{ disabled: historyDate >= today }} style={[dateArrow, historyDate >= today ? { opacity: 0.35 } : null]}><MaterialCommunityIcons name="chevron-right" size={22} color={C.greenDark} /></Pressable></View> : null}
@@ -115,7 +110,7 @@ export default function HabitsScreen() {
             {["Todas", "Alta", "Média", "Baixa"].map((label) => { const value = label === "Alta" ? "high" : label === "Média" ? "medium" : label === "Baixa" ? "low" : "all"; return <Pressable key={label} onPress={() => setPriorityFilter(value)} accessibilityRole="radio" accessibilityState={{ checked: priorityFilter === value }} style={[priorityChip, priorityFilter === value ? priorityActive : null]}><Text style={[priorityLabel, priorityFilter === value ? { color: C.greenDark, fontWeight: "700" } : null]}>{label === "Todas" ? "Todas prioridades" : label}</Text></Pressable>; })}
           </View>
         </View>
-        {visibleHabits.length ? <View style={{ gap: 10 }}>{visibleHabits.map((habit) => <HabitCard key={habit.id} habit={habit} checked={completed.includes(habit.id)} canCheck={!habit.archived && (mode === "today" || mode === "all" || mode === "history")} onCheck={() => toggleDone(habit, checklistDate)} onEdit={() => { setEditing(habit); setFormOpen(true); }} />)}</View> : <Card><EmptyState icon={mode === "archived" ? "archive-outline" : "check-all"} title={mode === "archived" ? "Nada arquivado" : mode === "history" ? focusedHabits.length ? "Nada encontrado" : "Sem hábitos neste dia" : mode === "today" && activeHabits.length ? "Dia mais leve" : "Crie uma rotina sua"} description={mode === "archived" ? "Quando você arquivar um hábito, poderá encontrá-lo aqui." : mode === "history" ? focusedHabits.length ? "Experimente mudar a pesquisa ou os filtros." : "Não há rotinas previstas para esta data. Consulte o dia anterior ou veja todos os hábitos." : mode === "today" && activeHabits.length ? "Você não tem hábitos marcados para hoje. Veja todos ou ajuste os dias de uma rotina." : "Escolha os dias e a hora, recebe um lembrete e marca cada pequeno progresso."} action={mode === "history" && !focusedHabits.length ? <PrimaryButton title="Ver todos os hábitos" onPress={() => setMode("all")} icon="format-list-bulleted" /> : mode !== "archived" && mode !== "history" ? <PrimaryButton title="Criar hábito" onPress={() => setFormOpen(true)} icon="plus" /> : undefined} /></Card>}
+        {visibleHabits.length ? <View style={{ gap: 10 }}>{visibleHabits.map((habit) => <HabitCard key={habit.id} habit={habit} checked={completed.includes(habit.id)} canCheck={!habit.archived && (mode === "today" || mode === "all" || mode === "history")} onCheck={() => toggleDone(habit, checklistDate)} onEdit={() => { setEditing(habit); setFormOpen(true); }} />)}</View> : <Card><EmptyState icon={mode === "archived" ? "archive-outline" : "check-all"} title={mode === "archived" ? "Nada arquivado" : mode === "history" ? focusedHabits.length ? "Nada encontrado" : "Sem hábitos neste dia" : mode === "today" && activeHabits.length ? "Dia mais leve" : "Crie uma rotina sua"} description={mode === "archived" ? "Quando você arquivar um hábito, poderá encontrá-lo aqui." : mode === "history" ? focusedHabits.length ? "Experimente mudar a pesquisa ou os filtros." : "Não há rotinas previstas para esta data. Consulte o dia anterior ou veja todos os hábitos." : mode === "today" && activeHabits.length ? "Você não tem hábitos marcados para hoje. Veja todos ou ajuste os dias de uma rotina." : "Escolha os dias e a hora, receba um lembrete e marque cada pequeno progresso."} action={mode === "history" && !focusedHabits.length ? <PrimaryButton title="Ver todos os hábitos" onPress={() => setMode("all")} icon="format-list-bulleted" /> : mode !== "archived" && mode !== "history" ? <PrimaryButton title="Criar hábito" onPress={() => setFormOpen(true)} icon="plus" /> : undefined} /></Card>}
       </View>
       {formOpen || create === "habit" ? <HabitForm visible initial={editing} onClose={() => { setFormOpen(false); setEditing(null); if (create === "habit") { setSection("habits"); router.setParams({ create: undefined }); } }} onSave={saveHabit} onArchive={archiveHabit} /> : null}
       </View>}

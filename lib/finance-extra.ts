@@ -1,5 +1,5 @@
 import type { AppData, CreditCard, RecurringBill, Transaction, TransactionKind } from "./app-data";
-import { createId, localDateKey } from "./format";
+import { createId, isValidDateKey, localDateKey, localDayOf } from "./format";
 
 export const monthKey = (date = new Date()) => localDateKey(date).slice(0, 7);
 
@@ -47,16 +47,27 @@ export function currentInvoiceMonth(card: CreditCard, today = localDateKey()) {
 }
 
 /** Divide uma compra parcelada em N movimentos mensais. */
-export function splitInstallments(base: Transaction, count: number): Transaction[] {
+export function splitInstallments(base: Transaction, count: number, card?: CreditCard): Transaction[] {
   if (count <= 1) return [base];
   const group = base.installmentGroup ?? createId();
   const cents = Math.round(base.amount * 100);
   const each = Math.floor(cents / count);
+  const day = Number(base.date.slice(8, 10));
+  const useCard = Boolean(card && base.account === "card");
+  const firstInvoice = useCard && card ? invoiceMonthFor(base.date, card) : "";
+  const dueDay = base.dueDate && isValidDateKey(base.dueDate) ? Number(base.dueDate.slice(8, 10)) : 0;
   return Array.from({ length: count }, (_, i) => {
     const month = addMonths(base.date.slice(0, 7), i);
-    const date = dayInMonth(month, Number(base.date.slice(8, 10)));
+    let date = dayInMonth(month, day);
+    // Em meses curtos (fevereiro) o dia 29–31 vira 28 e pode cair antes do fechamento:
+    // a parcela iria para a mesma fatura da anterior. Cada parcela fica em uma fatura.
+    if (useCard && card && i > 0) {
+      const target = addMonths(firstInvoice, i);
+      if (invoiceMonthFor(date, card) !== target) date = `${target}-01`;
+    }
+    const dueDate = dueDay ? dayInMonth(addMonths(base.dueDate.slice(0, 7), i), dueDay) : base.dueDate;
     const amount = (i === 0 ? cents - each * (count - 1) : each) / 100;
-    return { ...base, id: i === 0 ? base.id : createId(), date, amount, installment: `${i + 1}/${count}`, installmentGroup: group };
+    return { ...base, id: i === 0 ? base.id : createId(), date, dueDate, amount, installment: `${i + 1}/${count}`, installmentGroup: group };
   });
 }
 
@@ -68,7 +79,12 @@ export function billStatus(bill: RecurringBill, month = monthKey(), today = loca
 }
 
 export function payBill(data: AppData, bill: RecurringBill, month = monthKey()): AppData {
-  if (bill.paidMonths.includes(month)) return data;
+  // Confere o dado atual, não o da tela: dois toques rápidos não criam dois pagamentos.
+  const current = data.recurringBills.find((b) => b.id === bill.id) ?? bill;
+  if (current.paidMonths.includes(month)) return data;
+  // Já existe um pagamento pendente dessa conta no mês: marca ele como pago em vez de criar outro.
+  const pending = data.transactions.find((t) => !t.paid && t.recurringBillId === bill.id && t.dueDate?.slice(0, 7) === month);
+  if (pending) return markTransactionPaid(data, pending.id);
   const today = localDateKey();
   const transaction: Transaction = {
     id: createId(), kind: "expense", amount: bill.amount, merchant: bill.name, category: bill.category,
@@ -82,22 +98,61 @@ export function payBill(data: AppData, bill: RecurringBill, month = monthKey()):
   };
 }
 
+/** Marca uma despesa como paga; se for o pagamento de uma conta fixa, a conta também fica "Paga" no mês. */
+export function markTransactionPaid(data: AppData, transactionId: string): AppData {
+  const t = data.transactions.find((x) => x.id === transactionId);
+  if (!t) return data;
+  const next = { ...data, transactions: data.transactions.map((x) => x.id === transactionId ? { ...x, paid: true } : x) };
+  return syncBillPaid(next, t.recurringBillId, t.dueDate?.slice(0, 7));
+}
+
+/** Despesa pendente que já aparece como a própria conta fixa (ativa) naquele mês: não mostrar duas vezes. */
+export function shownAsBill(bills: RecurringBill[], t: Transaction, months: string[]): boolean {
+  if (!t.recurringBillId || !t.dueDate) return false;
+  const month = t.dueDate.slice(0, 7);
+  return months.includes(month) && bills.some((b) => b.id === t.recurringBillId && b.active && !b.paidMonths.includes(month));
+}
+
+/** Remove um movimento; se ele era o pagamento de uma conta fixa, a conta volta a ficar "a pagar" naquele mês. */
+export function removeTransactionAndUnpay(data: AppData, transactionId: string): AppData {
+  const removed = data.transactions.find((t) => t.id === transactionId);
+  const transactions = data.transactions.filter((t) => t.id !== transactionId);
+  const billId = removed?.recurringBillId;
+  const month = removed?.dueDate?.slice(0, 7);
+  if (!billId || !month) return { ...data, transactions };
+  return syncBillPaid({ ...data, transactions }, billId, month);
+}
+
+/** Deixa o "Paga" de uma conta fixa num mês de acordo com os movimentos pagos ligados a ela. */
+export function syncBillPaid(data: AppData, billId: string | undefined, month: string | undefined): AppData {
+  if (!billId || !month) return data;
+  const paid = data.transactions.some((t) => t.paid && t.recurringBillId === billId && t.dueDate?.slice(0, 7) === month);
+  const bill = data.recurringBills.find((b) => b.id === billId);
+  if (!bill || bill.paidMonths.includes(month) === paid) return data;
+  return {
+    ...data,
+    recurringBills: data.recurringBills.map((b) => b.id === billId ? { ...b, paidMonths: paid ? [...b.paidMonths, month] : b.paidMonths.filter((m) => m !== month) } : b),
+  };
+}
+
 const CATEGORY_WORDS: [RegExp, string][] = [
+  // "mercado livre" e "mercado pago" vêm antes da regra de Mercado para não virarem compra de supermercado.
+  [/mercado\s*livre|mercado\s*pago/, "Compras"],
   [/mercado|supermercado|atacad|feira|hortifruti|padaria|açougue|acougue/, "Mercado"],
   [/ifood|delivery|rappi|pizza|lanche|hamb[uú]rguer|restaurante|almo[cç]o|jantar|caf[eé]/, "Alimentação"],
   [/gasolina|combust[ií]vel|posto|etanol|diesel|[aá]lcool/, "Combustível"],
-  [/uber|99|[oô]nibus|metr[oô]|passagem|t[aá]xi|estacionamento|ped[aá]gio/, "Transporte"],
+  [/uber|\b99\b|[oô]nibus|metr[oô]|passagem|t[aá]xi|estacionamento|ped[aá]gio/, "Transporte"],
   [/aluguel|condom[ií]nio|iptu/, "Moradia"],
-  [/luz|energia|[aá]gua|internet|g[aá]s|telefone|celular|conta de/, "Contas da casa"],
+  [/luz|energia|[aá]gua|internet|\bg[aá]s\b|telefone|celular|conta de/, "Contas da casa"],
   [/farm[aá]cia|rem[eé]dio|m[eé]dico|consulta|dentista|exame|academia/, "Saúde"],
   [/faculdade|curso|mensalidade|livro|escola|apostila/, "Educação"],
   [/netflix|spotify|assinatura|prime|disney|youtube|icloud/, "Assinaturas"],
-  [/cinema|bar|show|festa|cerveja|lazer|jogo/, "Lazer"],
+  [/cinema|\bbar\b|show|festa|cerveja|lazer|jogo/, "Lazer"],
   [/roupa|loja|shopping|presente|amazon|shopee|mercado livre/, "Compras"],
 ];
 const INCOME_WORDS: [RegExp, string][] = [
   [/sal[aá]rio|pagamento do trabalho/, "Salário"],
-  [/13|d[eé]cimo/, "13º salário"],
+  [/13\s*º|d[eé]cimo/, "13º salário"],
   [/f[eé]rias/, "Férias"],
   [/pix/, "Pix recebido"],
   [/freela|bico|servi[cç]o/, "Freela"],
@@ -105,29 +160,36 @@ const INCOME_WORDS: [RegExp, string][] = [
   [/rendimento|dividendo|juros/, "Rendimentos"],
 ];
 
-export type ParsedPhrase = { kind: TransactionKind; amount: number; category: string; merchant: string; account: "main" | "card" | "cash" };
+export type ParsedPhrase = { kind: TransactionKind; amount: number; category: string; merchant: string; account: "main" | "card" | "cash"; date?: string };
 
 /** Entende frases como "gastei 45 no mercado" ou "recebi 2000 de salário". Tudo local, sem IA externa. */
 export function parsePhrase(text: string): ParsedPhrase | null {
   const raw = text.trim();
   if (!raw) return null;
   const lower = raw.toLocaleLowerCase("pt-BR");
-  const numberMatch = lower.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+  // Número seguido de º/ª (ex.: "13º") é ordinal, não valor.
+  const numberMatch = lower.match(/(?:^|[^\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d|\s*[º°ª])/);
   if (!numberMatch) return null;
   const amount = Number(numberMatch[1].replace(/\.(?=\d{3})/g, "").replace(",", "."));
   if (!Number.isFinite(amount) || amount <= 0) return null;
+  // Classifica só pelas palavras: o valor digitado (ex.: 130, 99) não pode virar "13º salário" nem "Transporte".
+  const words = lower.replace(numberMatch[0], " ");
   const income = /\b(recebi|ganhei|entrou|caiu|recebido|ganho|sal[aá]rio)\b/.test(lower);
   const kind: TransactionKind = income ? "income" : "expense";
   const table = income ? INCOME_WORDS : CATEGORY_WORDS;
   let category = income ? "Outras receitas" : "Outros";
-  for (const [re, cat] of table) if (re.test(lower)) { category = cat; break; }
-  const place = raw.match(/\b(?:no|na|em|de|do|da|com|pro|pra|para)\s+([^\d,]+?)(?:\s+(?:hoje|ontem|no cart[aã]o|no cr[eé]dito|no d[eé]bito|no pix|em dinheiro))?\s*$/i);
+  for (const [re, cat] of table) if (re.test(words)) { category = cat; break; }
+  // Tira "hoje/ontem" e a forma de pagamento antes de achar o local ("no mercado ontem no cartão" → "mercado").
+  const placeText = raw.replace(/\s+(?:hoje|ontem|no cart[aã]o|no cr[eé]dito|no d[eé]bito|no pix|em dinheiro)(?=\s|$)/gi, " ").trim();
+  const place = placeText.match(/\b(?:no|na|em|de|do|da|com|pro|pra|para)\s+([^\d,]+?)\s*$/i);
   let merchant = place ? place[1].trim() : "";
   merchant = merchant.replace(/^(o|a|os|as)\s+/i, "");
   if (!merchant) merchant = category;
   merchant = merchant.charAt(0).toUpperCase() + merchant.slice(1);
   const account = /cart[aã]o|cr[eé]dito/.test(lower) ? "card" : /dinheiro|esp[eé]cie/.test(lower) ? "cash" : "main";
-  return { kind, amount, category, merchant, account };
+  let date: string | undefined;
+  if (/\bontem\b/.test(lower)) { const d = new Date(); d.setDate(d.getDate() - 1); date = localDateKey(d); }
+  return { kind, amount, category, merchant, account, ...(date ? { date } : {}) };
 }
 
 export function guessCategory(description: string, kind: TransactionKind) {
@@ -140,18 +202,18 @@ export type StatementRow = { date: string; amount: number; description: string; 
 
 function toDateKey(value: string) {
   const v = value.trim();
+  let key = "";
   let m = v.match(/^(\d{4})(\d{2})(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-  if (m) return `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  return "";
+  if (m) key = `${m[1]}-${m[2]}-${m[3]}`;
+  else if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})/))) key = `${m[1]}-${m[2]}-${m[3]}`;
+  else if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) key = `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  // Data que não existe (31/02, mês 25...) é descartada: salvar assim travaria o app na próxima abertura.
+  return isValidDateKey(key) ? key : "";
 }
 
 function toNumber(value: string) {
   const v = value.trim().replace(/[R$\s]/g, "");
-  const normalized = /,\d{1,2}$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v.replace(/,/g, "");
+  const normalized = /,\d{1,2}$/.test(v) || /^-?\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v.replace(/,/g, "");
   return Number(normalized);
 }
 
@@ -171,17 +233,44 @@ export function parseStatement(text: string): StatementRow[] {
     }
     return rows;
   }
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  let lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (!lines.length) return rows;
+  // Muitos bancos põem linhas de introdução (nome da conta, período) antes do cabeçalho.
+  // Começa na primeira linha, entre as 15 primeiras, que pareça cabeçalho ou movimento.
+  const looksLikeHeader = (l: string) => /data|date/i.test(l) && /valor|amount|quantia/i.test(l);
+  const looksLikeRow = (l: string) => /\d{1,4}[/-]\d{1,2}[/-]\d{1,4}/.test(l) && /[;,]/.test(l);
+  const start = lines.slice(0, 15).findIndex((l) => looksLikeHeader(l) || looksLikeRow(l));
+  if (start > 0) lines = lines.slice(start);
   const sep = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
-  const split = (line: string) => line.split(sep).map((c) => c.replace(/^"|"$/g, "").trim());
+  // Respeita aspas: "-45,90" numa planilha separada por vírgula continua sendo um campo só.
+  const split = (line: string) => {
+    const cells: string[] = [];
+    let cell = ""; let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { if (quoted && line[i + 1] === '"') { cell += '"'; i++; } else quoted = !quoted; }
+      else if (ch === sep && !quoted) { cells.push(cell.trim()); cell = ""; }
+      else cell += ch;
+    }
+    cells.push(cell.trim());
+    return cells;
+  };
   const header = split(lines[0]).map((h) => h.toLocaleLowerCase("pt-BR"));
   const hasHeader = header.some((h) => /data|date|valor|amount|descri|title|hist/.test(h));
   const find = (re: RegExp, fallback: number) => { const i = header.findIndex((h) => re.test(h)); return i >= 0 ? i : fallback; };
   const isCardStatement = header.includes("title");
   const iDate = hasHeader ? find(/data|date/, 0) : 0;
   const iAmount = hasHeader ? find(/valor|amount|quantia/, 2) : 2;
-  const iDesc = hasHeader ? find(/descri|title|hist|estabelecimento|lan[cç]amento/, 1) : 1;
+  // Procura a descrição primeiro pelos nomes mais claros e nunca reaproveita a coluna da data
+  // ("Data Lançamento" não é a descrição).
+  const findDesc = () => {
+    for (const re of [/descri|title|hist|estabelecimento/, /lan[cç]amento/]) {
+      const i = header.findIndex((h, idx) => idx !== iDate && idx !== iAmount && re.test(h));
+      if (i >= 0) return i;
+    }
+    return 1;
+  };
+  const iDesc = hasHeader ? findDesc() : 1;
   for (const line of lines.slice(hasHeader ? 1 : 0)) {
     const cells = split(line);
     const date = toDateKey(cells[iDate] ?? "");
@@ -212,6 +301,6 @@ export function monthSummary(data: AppData, month: string) {
     planned += habits.length;
     done += (data.completedByDate[key] ?? []).filter((id) => habits.some((h) => h.id === id)).length;
   }
-  const tasksDone = data.tasks.filter((t) => t.status === "done" && t.updatedAt.startsWith(month)).length;
+  const tasksDone = data.tasks.filter((t) => t.status === "done" && localDayOf(t.updatedAt).startsWith(month)).length;
   return { income, expense, balance: income - expense, categories: [...byCategory.entries()].sort((a, b) => b[1] - a[1]), habitRate: planned ? done / planned : null, tasksDone, count: inMonth.length };
 }

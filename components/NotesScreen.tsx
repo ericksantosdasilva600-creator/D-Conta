@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { router } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { useAppData, type Note } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, SANS } from "@/lib/design";
@@ -51,7 +50,7 @@ export function NotesScreen({ autoCreate = false }: { autoCreate?: boolean } = {
 
   const save = () => {
     const content = draft.body.trim();
-    const nextErrors = draft.title.trim() || content ? {} : { body: "Escreva uma ideia ou dá um título à nota." };
+    const nextErrors = draft.title.trim() || content ? {} : { body: "Escreva uma ideia ou dê um título à nota." };
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     const now = new Date().toISOString();
@@ -82,13 +81,13 @@ export function NotesScreen({ autoCreate = false }: { autoCreate?: boolean } = {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · ANOTAÇÕES" title="Seu espaço de ideias." subtitle="Anotações, referências e projetos — salvos neste aparelho." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · ANOTAÇÕES" title="Seu espaço de ideias." subtitle="Anotações, referências e projetos — salvos neste aparelho." />
       <OfflineBanner />
       <StorageBanner />
       {data.notes.length ? <PrimaryButton title="Nova nota" onPress={openNew} icon="plus" /> : null}
       <View style={{ gap: 12 }}>
         <SectionTitle title="Suas notas" />
-        {data.notes.length ? <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar notas, etiquetas, projeto…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar por título, conteúdo, etiquetas ou projeto" style={searchInput} returnKeyType="search" /><Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar pesquisa" hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={query ? C.muted : "transparent"} /></Pressable></View> : null}
+        {data.notes.length ? <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar notas, etiquetas, projeto…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar por título, conteúdo, etiquetas ou projeto" style={searchInput} returnKeyType="search" />{query ? <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar pesquisa" hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : <View style={{ width: 18 }} />}</View> : null}
         {loading ? <View style={{ padding: 28, alignItems: "center" }}><Text style={meta}>Carregando suas notas…</Text></View> : filtered.length ? <View style={{ gap: 10 }}>{filtered.map((note) => <NoteCard key={note.id} note={note} taskTitle={data.tasks.find((task) => task.id === note.relatedTaskId)?.title} onOpen={() => setViewing(note)} onEdit={() => openEdit(note)} onDelete={() => setDeleting(note)} dateLabel={formattedDate(note.updatedAt)} />)}</View> : <Card><EmptyState icon="note-multiple-outline" title={data.notes.length ? "Nada encontrado" : "Seu caderno está vazio"} description={data.notes.length ? "Experimente outra pesquisa para encontrar uma nota." : "Salve ideias, pequenas descobertas e anotações que você queira reencontrar. A pesquisa aparece quando houver notas."} action={!data.notes.length ? <PrimaryButton title="Criar primeira nota" onPress={openNew} icon="plus" /> : undefined} /></Card>}
       </View>
 

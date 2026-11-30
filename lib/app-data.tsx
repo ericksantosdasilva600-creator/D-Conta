@@ -1,10 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Network from "expo-network";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { isValidDateKey, localDateKey } from "@/lib/format";
 import { deleteCachedReceipt } from "@/lib/receipt-cache";
+import { LOCAL_ONLY } from "@/lib/local-mode";
 import { DEFAULT_PREFS, normalizePrefs, normalizeReminder, type NotificationPrefs, type Reminder } from "@/lib/reminders";
+import { normalizeSheets } from "@/lib/sheet-store";
+import type { SheetTab } from "@/lib/sheet-engine";
 
 export type Priority = "low" | "medium" | "high";
 export type TransactionKind = "expense" | "income";
@@ -132,14 +135,20 @@ export type AppData = {
   studySubjects: StudySubject[];
   studyItems: StudyItem[];
   darkMode: boolean;
+  /** "auto" segue o modo escuro do aparelho. Dados antigos: darkMode true vira "dark"; o resto, "auto". */
+  themeMode: ThemeMode;
   browserNotifications: boolean;
   focus: string[];
   reminders: Reminder[];
   notificationPrefs: NotificationPrefs;
   profile: UserProfile;
   tourDone: boolean;
+  /** Aba Planilha (modo manual). Dados antigos não têm o campo: começa vazia. */
+  sheets: SheetsData;
 };
 
+export type ThemeMode = "auto" | "light" | "dark";
+export type SheetsData = { tabs: SheetTab[]; activeTabId: string; financeLink: boolean };
 export type UserProfile = { name: string; gender: string; country: string; state: string; source: string; occupation: string; interests: string[]; goal: string; ageRange: string };
 
 // A chave legada permanece intacta após migração; os novos dados Dá Conta usam uma chave independente.
@@ -176,12 +185,14 @@ export function makeDefaultData(): AppData {
     studySubjects: [],
     studyItems: [],
     darkMode: false,
+    themeMode: "auto",
     browserNotifications: false,
     focus: [],
     reminders: [],
     notificationPrefs: { ...DEFAULT_PREFS },
     profile: { name: "", gender: "", country: "", state: "", source: "", occupation: "", interests: [], goal: "", ageRange: "" },
     tourDone: false,
+    sheets: { tabs: [], activeTabId: "", financeLink: false },
   };
 }
 
@@ -204,12 +215,14 @@ function normalizeExtras(saved: Record<string, unknown>) {
     studySubjects: listOf<StudySubject>(saved.studySubjects, (r) => typeof r.name === "string" ? { id: r.id as string, name: r.name } : null),
     studyItems: listOf<StudyItem>(saved.studyItems, (r) => typeof r.title === "string" ? { id: r.id as string, subjectId: stringValue(r.subjectId), title: r.title, kind: r.kind === "exam" || r.kind === "reading" ? r.kind : "assignment", dueDate: stringValue(r.dueDate), done: r.done === true } : null),
     darkMode: saved.darkMode === true,
+    themeMode: (saved.themeMode === "light" || saved.themeMode === "dark" || saved.themeMode === "auto" ? saved.themeMode : saved.darkMode === true ? "dark" : "auto") as ThemeMode,
     browserNotifications: saved.browserNotifications === true,
     focus: stringList(saved.focus),
     reminders: Array.isArray(saved.reminders) ? saved.reminders.map(normalizeReminder).filter((r): r is Reminder => r !== null) : [],
     notificationPrefs: normalizePrefs(saved.notificationPrefs),
     profile: (() => { const r = asRecord(saved.profile); return { name: stringValue(r?.name).slice(0, 40), gender: stringValue(r?.gender), country: stringValue(r?.country), state: stringValue(r?.state), source: stringValue(r?.source), occupation: stringValue(r?.occupation), interests: stringList(r?.interests), goal: stringValue(r?.goal), ageRange: stringValue(r?.ageRange) }; })(),
     tourDone: saved.tourDone === true,
+    sheets: normalizeSheets(saved.sheets),
   };
 }
 
@@ -229,6 +242,28 @@ function stringList(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
+/** Data guardada fora do formato (ex.: 2026-02-31) vira o último dia válido do mês, ou hoje. */
+function safeDateKey(value: unknown) {
+  if (typeof value === "string" && isValidDateKey(value)) return value;
+  const match = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
+  if (match) {
+    const year = Number(match[1]); const month = Number(match[2]);
+    if (month >= 1 && month <= 12) {
+      const lastDay = new Date(year, month, 0).getDate();
+      return `${match[1]}-${match[2]}-${String(Math.min(Math.max(1, Number(match[3])), lastDay)).padStart(2, "0")}`;
+    }
+  }
+  return localDateKey();
+}
+
+function optionalDateKey(value: unknown) {
+  return typeof value === "string" && isValidDateKey(value) ? value : "";
+}
+
+function currencyValue(value: unknown) {
+  return typeof value === "string" && /^[A-Za-z]{3}$/.test(value) ? value.toUpperCase() : "BRL";
+}
+
 function normalizeTransaction(value: unknown): Transaction | null {
   const item = asRecord(value);
   const amount = Number(item?.amount);
@@ -239,14 +274,15 @@ function normalizeTransaction(value: unknown): Transaction | null {
     amount,
     merchant: stringValue(item.merchant),
     category: stringValue(item.category, "Outros"),
-    date: stringValue(item.date),
-    dueDate: stringValue(item.dueDate),
+    date: safeDateKey(item.date),
+    dueDate: optionalDateKey(item.dueDate),
     paid: item.paid !== false,
     priority: priorityValue(item.priority),
     notes: stringValue(item.notes),
     receiptUri: stringValue(item.receiptUri),
     ...(typeof item.receiptId === "string" ? { receiptId: item.receiptId } : {}),
-    ...(typeof item.receiptPendingBase64 === "string" ? { receiptPendingBase64: item.receiptPendingBase64 } : {}),
+    // No modo local não há envio para a nuvem: a cópia em base64 só ocupava espaço (a imagem já está em receiptUri).
+    ...(!LOCAL_ONLY && typeof item.receiptPendingBase64 === "string" ? { receiptPendingBase64: item.receiptPendingBase64 } : {}),
     ...(typeof item.receiptMimeType === "string" ? { receiptMimeType: item.receiptMimeType } : {}),
     // In schema v1 every existing movement belongs to the original travel notebook.
     scope: item.scope === "personal" ? "personal" : "trip",
@@ -266,7 +302,7 @@ function normalizeHabit(value: unknown): Habit | null {
     id: item.id,
     name: item.name,
     weekdays,
-    reminderTime: stringValue(item.reminderTime, "09:00"),
+    reminderTime: typeof item.reminderTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.reminderTime) ? item.reminderTime : "09:00",
     priority: priorityValue(item.priority),
     archived: Boolean(item.archived),
     goalLabel: stringValue(item.goalLabel),
@@ -304,10 +340,12 @@ function normalizeTask(value: unknown): Task | null {
     description: stringValue(item.description),
     status,
     priority: priorityValue(item.priority),
-    dueDate: stringValue(item.dueDate),
+    dueDate: optionalDateKey(item.dueDate),
     project: stringValue(item.project),
     linkedBudgetId: stringValue(item.linkedBudgetId),
     remindAtDue: Boolean(item.remindAtDue),
+    ...optionalText(item, "icon"),
+    ...optionalText(item, "sound"),
     createdAt: stringValue(item.createdAt, timestamp),
     updatedAt: timestamp,
   };
@@ -320,7 +358,7 @@ function normalizeHealthLog(value: unknown): HealthLog | null {
   return {
     id: item.id,
     kind: item.kind,
-    date: stringValue(item.date, localDateKey()),
+    date: safeDateKey(item.date),
     amountMl: Math.max(0, Number(item.amountMl) || 0),
     durationMinutes: Math.max(0, Number(item.durationMinutes) || 0),
     notes: stringValue(item.notes),
@@ -330,7 +368,7 @@ function normalizeHealthLog(value: unknown): HealthLog | null {
 function normalizeBudget(value: unknown): MonthlyBudget | null {
   const item = asRecord(value);
   const limit = Number(item?.limit);
-  if (!item || typeof item.id !== "string" || typeof item.month !== "string" || typeof item.category !== "string" || !Number.isFinite(limit) || limit <= 0) return null;
+  if (!item || typeof item.id !== "string" || typeof item.month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month) || typeof item.category !== "string" || !Number.isFinite(limit) || limit <= 0) return null;
   return {
     id: item.id,
     month: item.month,
@@ -345,13 +383,13 @@ export function normalizeStoredData(value: unknown): AppData {
   const saved = asRecord(value);
   if (!saved) throw new Error("Os dados salvos não têm um formato reconhecido.");
   const version = typeof saved.schemaVersion === "number" ? saved.schemaVersion : 1;
-  if (version > base.schemaVersion) throw new Error("Os dados foram criados por uma versão mais recente da aplicação.");
+  if (version > base.schemaVersion) throw new Error("Os dados foram criados por uma versão mais recente do app.");
 
   const completedByDate: Record<string, string[]> = {};
   const completions = asRecord(saved.completedByDate);
   if (completions) {
     Object.entries(completions).forEach(([date, ids]) => {
-      if (Array.isArray(ids)) completedByDate[date] = stringList(ids);
+      if (Array.isArray(ids) && isValidDateKey(date)) completedByDate[date] = stringList(ids);
     });
   }
 
@@ -371,7 +409,7 @@ export function normalizeStoredData(value: unknown): AppData {
     dueRemindersEnabled: saved.dueRemindersEnabled !== false,
     taskRemindersEnabled: saved.taskRemindersEnabled === true,
     reduceMotion: Boolean(saved.reduceMotion),
-    currency: stringValue(saved.currency, "BRL"),
+    currency: currencyValue(saved.currency),
     tripName: stringValue(saved.tripName, "Minha viagem").trim() || "Minha viagem",
     ...normalizeExtras(saved),
   };
@@ -446,7 +484,12 @@ function validateStoredPayload(value: unknown, version: number) {
   return [...issues];
 }
 
-type StoredLoadResult = { data: AppData; error: string | null; canWrite: boolean };
+/** recoverKey: chave onde dá para gravar `data` (já corrigido) ignorando registros inválidos; a cópia original fica preservada. */
+type StoredLoadResult = { data: AppData; error: string | null; canWrite: boolean; recoverKey?: string };
+
+function canRecover(data: AppData) {
+  return validateStoredPayload(JSON.parse(JSON.stringify(data)), data.schemaVersion).length === 0;
+}
 
 async function preserveRawPayload(key: string, raw: string) {
   const previous = await AsyncStorage.getItem(key);
@@ -493,7 +536,7 @@ async function loadStoredData(): Promise<StoredLoadResult> {
       } catch {
         return { data: normalized, error: "Foram encontrados registros incompletos. A migração foi interrompida e a chave original permanece intacta, mas não foi possível criar outra cópia de recuperação.", canWrite: false };
       }
-      return { data: normalized, error: `A migração foi interrompida: alguns registros ou campos são inválidos (${issues.join(", ")}). A cópia original foi preservada e não será substituída. Tente novamente antes de continuares.`, canWrite: false };
+      return { data: normalized, error: `A migração foi interrompida: alguns registros ou campos são inválidos (${issues.join(", ")}). A cópia original foi preservada e não será substituída. Tente novamente antes de continuar.`, canWrite: false, ...(canRecover(normalized) ? { recoverKey: STORAGE_KEY } : {}) };
     }
   } catch (caught) {
     const backupKey = sourceKey === LEGACY_STORAGE_KEY ? STORAGE_MIGRATION_BACKUP_KEY : STORAGE_RECOVERY_BACKUP_KEY;
@@ -540,7 +583,7 @@ async function loadAccountData(id: number): Promise<StoredLoadResult & { meta: S
       const issues = validateStoredPayload(JSON.parse(raw), data.schemaVersion);
       if (issues.length) {
         await preserveRawPayload(`${key}.recovery-backup`, raw);
-        return { data, error: `A cópia local da conta contém campos inválidos (${issues.join(", ")}); a cópia original foi preservada.`, canWrite: false, meta: EMPTY_SYNC_META, unlinked: false };
+        return { data, error: `A cópia local da conta contém campos inválidos (${issues.join(", ")}); a cópia original foi preservada.`, canWrite: false, meta: EMPTY_SYNC_META, unlinked: false, ...(canRecover(data) ? { recoverKey: key } : {}) };
       }
       let meta = EMPTY_SYNC_META;
       try { const savedMeta = asRecord(JSON.parse((await AsyncStorage.getItem(syncMetaKey(id))) || "null")); if (savedMeta) meta = { lastSyncedRevision: typeof savedMeta.lastSyncedRevision === "number" ? savedMeta.lastSyncedRevision : null, dirty: savedMeta.dirty === true, linked: savedMeta.linked === true }; } catch { /* Metadados danificados não invalidam o payload local. */ }
@@ -566,7 +609,7 @@ async function loadAccountData(id: number): Promise<StoredLoadResult & { meta: S
 
 type AppDataContextValue = {
   data: AppData; updateData: (updater: (current: AppData) => AppData) => void;
-  loading: boolean; storageReady: boolean; storageError: string | null; retryStorage: () => Promise<void>; isOnline: boolean | null;
+  loading: boolean; storageReady: boolean; storageError: string | null; retryStorage: () => Promise<void>; recoverStorage: (() => Promise<void>) | null; isOnline: boolean | null;
   accountId: number | null; syncMeta: SyncMeta; isLocalDataUnlinked: boolean; linkLocalData: () => Promise<void>;
   replaceFromCloud: (data: unknown, revision: number) => Promise<void>; markSynced: (revision: number) => Promise<void>;
   markDirty: () => Promise<void>; updateSyncMeta: (updates: Partial<SyncMeta>) => Promise<void>; resetLocalData: () => Promise<void>;
@@ -580,6 +623,7 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
   const [storageError, setStorageError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const [storageReady, setStorageReady] = useState(false);
+  const [recoverKey, setRecoverKey] = useState<string | null>(null);
   const [syncMeta, setSyncMeta] = useState<SyncMeta>(EMPTY_SYNC_META);
   const [isLocalDataUnlinked, setIsLocalDataUnlinked] = useState(false);
   const [activeAccountId, setActiveAccountId] = useState<number | null>(accountId);
@@ -595,7 +639,7 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
     const load = accountId === null ? loadStoredData().then((r) => ({ ...r, meta: EMPTY_SYNC_META, unlinked: false })) : loadAccountData(accountId);
     void load.then((result) => {
       if (token !== loadToken.current) return;
-      setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite);
+      setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite); setRecoverKey(result.recoverKey ?? null);
       setSyncMeta(result.meta); metaRef.current = result.meta; setIsLocalDataUnlinked(result.unlinked); setUseGlobalUntilLinked(accountId === null); setLoading(false);
     });
     return () => { loadToken.current++; };
@@ -615,16 +659,57 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
     if (activeAccountId !== null && !useGlobalUntilLinked) void persistMeta({ dirty: true });
   }, [activeAccountId, useGlobalUntilLinked, persistMeta]);
 
+  // Última versão recebida de outra aba (evento "storage"); não precisa ser regravada.
+  const remoteSnapshot = useRef<string | null>(null);
+  // Gravação esperando os 180 ms (para gravar na hora se a aba for fechada).
+  const pendingWrite = useRef<{ key: string; serialized: string } | null>(null);
+
   useEffect(() => {
     if (!storageReady || loading) return;
     const key = currentStorageKey;
-    const timer = setTimeout(() => {
-      AsyncStorage.setItem(key, JSON.stringify(data)).then(() => {
+    const serialized = JSON.stringify(data);
+    if (serialized === remoteSnapshot.current) { pendingWrite.current = null; return; }
+    const write = () => {
+      pendingWrite.current = null;
+      AsyncStorage.setItem(key, serialized).then(() => {
         setStorageError((current) => current?.startsWith("Não foi possível salvar") ? null : current);
       }).catch(() => setStorageError("Não foi possível salvar as alterações no aparelho. Verifique o espaço disponível e tente novamente."));
-    }, 180);
+    };
+    pendingWrite.current = { key, serialized };
+    const timer = setTimeout(write, 180);
     return () => clearTimeout(timer);
   }, [data, loading, storageReady, currentStorageKey]);
+
+  // Fechar ou esconder a aba logo depois de salvar algo: grava na hora, sem esperar os 180 ms.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const flush = () => {
+      const pending = pendingWrite.current;
+      if (!pending) return;
+      pendingWrite.current = null;
+      try { window.localStorage.setItem(pending.key, pending.serialized); } catch { /* sem espaço: o aviso aparece na próxima gravação */ }
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onHide); };
+  }, []);
+
+  // Com o app aberto em duas abas, cada uma regravava o estado inteiro e apagava o que a outra salvou.
+  // Ao ouvir o evento "storage", esta aba passa a usar os dados que a outra acabou de gravar.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !storageReady) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== currentStorageKey || !event.newValue) return;
+      try {
+        const next = normalizeStoredData(JSON.parse(event.newValue));
+        remoteSnapshot.current = JSON.stringify(next);
+        setData(next);
+      } catch { /* dado ilegível vindo da outra aba: ignora */ }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [currentStorageKey, storageReady]);
 
   useEffect(() => {
     if (Platform.OS === "web") {
@@ -680,11 +765,11 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
     if (!storageReady) {
       if (activeAccountId === null) {
         const result = await loadStoredData();
-        setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite);
+        setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite); setRecoverKey(result.recoverKey ?? null);
         setSyncMeta(EMPTY_SYNC_META); setIsLocalDataUnlinked(false); setUseGlobalUntilLinked(true);
       } else {
         const result = await loadAccountData(activeAccountId);
-        setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite);
+        setData(result.data); setStorageError(result.error); setStorageReady(result.canWrite); setRecoverKey(result.recoverKey ?? null);
         setSyncMeta(result.meta); metaRef.current = result.meta; setIsLocalDataUnlinked(result.unlinked); setUseGlobalUntilLinked(false);
       }
       return;
@@ -692,7 +777,14 @@ export function AppDataProvider({ children, accountId = null }: { children: Reac
     try { await AsyncStorage.setItem(currentStorageKey, JSON.stringify(data)); setStorageError(null); }
     catch { setStorageError("Ainda não foi possível salvar. Libere espaço no aparelho e tente novamente."); }
   }, [data, storageReady, activeAccountId, currentStorageKey]);
-  const value = useMemo(() => ({ data, updateData, loading, storageReady, storageError, retryStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, updateSyncMeta: persistMeta, resetLocalData }), [data, updateData, loading, storageReady, storageError, retryStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, persistMeta, resetLocalData]);
+  // Grava a versão corrigida (registros inválidos ajustados ou descartados). A cópia original já foi guardada na chave de recuperação.
+  const recoverIgnoringInvalid = useCallback(async () => {
+    if (storageReady || !recoverKey) return;
+    await AsyncStorage.setItem(recoverKey, JSON.stringify(data));
+    await retryStorage();
+  }, [storageReady, recoverKey, data, retryStorage]);
+  const recoverStorage = !storageReady && recoverKey ? recoverIgnoringInvalid : null;
+  const value = useMemo(() => ({ data, updateData, loading, storageReady, storageError, retryStorage, recoverStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, updateSyncMeta: persistMeta, resetLocalData }), [data, updateData, loading, storageReady, storageError, retryStorage, recoverStorage, isOnline, accountId, syncMeta, isLocalDataUnlinked, linkLocalData, replaceFromCloud, markSynced, markDirty, persistMeta, resetLocalData]);
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }
 

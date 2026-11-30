@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { router } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, ChoiceChips, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, ChoiceChips, EmptyState, Field, Header, OfflineBanner, Page, PrimaryButton, PriorityTag, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { DatePickerField } from "@/components/DatePickerField";
 import { StudyPanel } from "@/components/StudyPanel";
 import { OverdueBanner } from "@/components/SecondBrain";
@@ -71,7 +70,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
     const title = draft.title.trim();
     if (!title) { setError("Escreva um título para a tarefa."); return; }
     const now = new Date().toISOString();
-    const task: Task = { ...draft, title, description: draft.description.trim(), project: draft.project.trim(), id: editing?.id ?? createId(), createdAt: editing?.createdAt ?? now, updatedAt: now };
+    const task: Task = { ...draft, title, description: draft.description.trim(), project: draft.project.trim(), id: editing?.id ?? createId(), createdAt: editing?.createdAt ?? now, updatedAt: editing?.status === "done" && draft.status === "done" ? editing.updatedAt : now };
     const updated = { ...data, tasks: [task, ...data.tasks.filter((item) => item.id !== task.id)] };
     updateData(() => updated);
     void refreshLocalNotifications(updated);
@@ -98,7 +97,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · TAREFAS E ESTUDOS" title="Priorize o que importa." subtitle="Tarefas, prazos, provas e trabalhos." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · TAREFAS E ESTUDOS" title="Priorize o que importa." subtitle="Tarefas, prazos, provas e trabalhos." />
       <OfflineBanner />
       <StorageBanner />
       <ChoiceChips values={["Tarefas", "Estudos"]} selected={tab} onSelect={setTab} />
@@ -108,7 +107,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
       <View style={{ gap: 12 }}>
         <SectionTitle title="Tarefas" />
         {data.tasks.length ? <>
-        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar tarefas ou projetos…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar tarefas" style={searchInput} returnKeyType="search" /><Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar pesquisa" hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={query ? C.muted : "transparent"} /></Pressable></View>
+        <View style={searchBox}><MaterialCommunityIcons name="magnify" size={19} color={C.muted} /><TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar tarefas ou projetos…" placeholderTextColor={C.muted} accessibilityLabel="Pesquisar tarefas" style={searchInput} returnKeyType="search" />{query ? <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar pesquisa" hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : <View style={{ width: 18 }} />}</View>
         <ChoiceChips values={["Todos", ...STATUS_OPTIONS.map((item) => item.label)]} selected={filter === "all" ? "Todos" : statusLabel(filter)} onSelect={(value) => setFilter(value === "Todos" ? "all" : STATUS_OPTIONS.find((item) => item.label === value)?.value ?? "all")} />
         <ChoiceChips values={["Todas prioridades", "Alta", "Média", "Baixa"]} selected={priorityFilter === "all" ? "Todas prioridades" : PRIORITY_LABELS[priorityFilter]} onSelect={(value) => setPriorityFilter(value === "Alta" ? "high" : value === "Média" ? "medium" : value === "Baixa" ? "low" : "all")} />
         </> : null}
@@ -116,7 +115,7 @@ export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
       </View>
 
       <AppModal visible={formOpen} title={editing ? "Editar tarefa" : "Nova tarefa"} subtitle="Os detalhes ficam salvos neste aparelho." onClose={() => setFormOpen(false)} footer={<PrimaryButton title={editing ? "Salvar alterações" : "Criar tarefa"} onPress={saveTask} icon="check" />}>
-        <Field label="Título" value={draft.title} onChangeText={(value) => { patch("title", value); setError(""); }} placeholder="Ex.: Reservar alojamento" returnKeyType="next" error={error} />
+        <Field label="Título" value={draft.title} onChangeText={(value) => { patch("title", value); setError(""); }} placeholder="Ex.: Reservar hospedagem" returnKeyType="next" error={error} />
         <IconPicker text={draft.title} value={draft.icon ?? ""} onChange={(value) => patch("icon", value)} />
         <SoundPicker text={draft.title} value={draft.sound ?? ""} onChange={(value) => patch("sound", value)} />
         <Field label="Descrição (opcional)" value={draft.description} onChangeText={(value) => patch("description", value)} placeholder="Notas ou próximos passos" multiline />

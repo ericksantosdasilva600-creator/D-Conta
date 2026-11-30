@@ -29,6 +29,8 @@ ol li, ul li { margin-bottom:8px; }
 .calc label { display:grid; gap:6px; font-weight:700; font-size:16px; }
 .calc small { font-weight:400; color:var(--muted); font-size:15px; }
 .calc input, .calc select { font:inherit; color:var(--ink); background:var(--paper); border:1.5px solid var(--line); border-radius:12px; min-height:52px; padding:0 14px; width:100%; }
+.calc label.check { display:flex; align-items:center; gap:10px; font-weight:400; }
+.calc label.check input { width:22px; min-height:22px; height:22px; padding:0; accent-color:var(--green); flex:none; }
 .calc button { font:700 18px var(--body); border:0; border-radius:15px; min-height:54px; background:var(--green); color:#fff; cursor:pointer; }
 .calc button:hover { background:#136852; }
 #resultado { background:var(--mint); border-radius:22px; padding:12px 22px; margin:0 0 20px; }
@@ -46,6 +48,11 @@ th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); 
 .tools a { display:block; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:18px 20px; text-decoration:none; color:var(--ink); }
 .tools b { font:700 21px/1.25 var(--display); display:block; }
 .tools span { color:var(--muted); font-size:16px; }
+.divida { border:1px solid var(--line); border-radius:16px; padding:14px; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.divida legend { font-weight:700; padding:0 6px; }
+.mais { display:grid; gap:16px; }
+.mais summary { cursor:pointer; font-weight:700; color:var(--green); min-height:44px; display:flex; align-items:center; }
+.mais .divida { margin-top:12px; }
 .weeks { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:12px 0; }
 .weeks label { display:flex; align-items:center; gap:8px; font-size:15px; background:var(--surface); border-radius:10px; padding:8px 10px; min-height:44px; }
 .weeks b { margin-left:auto; }
@@ -58,3 +65,81 @@ th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); 
 .pomo .ctrl #zerar { background:transparent; color:var(--green); border:2px solid var(--green); }
 #tempo { font:800 clamp(72px,22vw,120px)/1 var(--display); font-variant-numeric:tabular-nums; }
 #ciclos { color:var(--muted); margin:0; }
+button.cta { font:inherit; font-weight:700; cursor:pointer; }
+.plano td:first-child { white-space:nowrap; vertical-align:top; text-transform:capitalize; }
+.dias-folga { display:flex; flex-wrap:wrap; gap:4px 16px; border:0; padding:0; margin:0; }
+.dias-folga legend { font-weight:700; padding:0; margin-bottom:6px; }
+@media print {
+  .so-resultado header.top, .so-resultado main > :not(h1):not(#resultado), .so-resultado [data-imprimir] { display:none !important; }
+  .so-resultado #resultado { background:none; padding:0; }
+  .so-resultado tr { break-inside:avoid; }
+}
+.barra { width:100%; height:14px; accent-color:var(--green); margin:4px 0 10px; }
+.marcos { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+.marcos li { background:var(--surface); border-radius:999px; padding:6px 14px; font-weight:700; font-size:15px; }
+.calc .habitos { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; border:0; padding:0; margin:0; }
+.calc .habitos legend { font-weight:700; font-size:16px; padding:0; margin-bottom:8px; }
+.folha-titulo { margin:14px 0 4px; font-size:24px; }
+.folha-alvo { margin:0 0 8px; }
+.grade-rolagem { overflow-x:auto; background:var(--surface); border-radius:12px; margin:10px 0; }
+.rastreador { margin:0; font-size:13px; table-layout:fixed; min-width:760px; }
+.rastreador th, .rastreador td { border:1px solid var(--line); padding:0; text-align:center; height:34px; }
+.rastreador thead th { font-weight:700; line-height:1.1; padding:4px 0; height:auto; }
+.rastreador thead small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+.rastreador .nome { width:150px; text-align:left; padding:2px 8px; font-weight:700; overflow-wrap:anywhere; line-height:1.2; }
+.rastreador .soma { width:52px; }
+.rastreador .fds { background:color-mix(in srgb, var(--mint) 55%, transparent); }
+.rastreador .branco { display:block; border-bottom:1px dotted var(--muted); height:18px; }
+.folha-rodape { font-size:13px; color:var(--muted); margin:6px 0 10px; }
+@page paisagem { size:A4 landscape; margin:10mm; }
+@media print {
+  body.folha { background:#fff; color:#000; }
+  .folha h1 { display:none !important; }
+  .folha #resultado > :not(.folha-habitos) { display:none !important; }
+  .folha main { width:auto; padding:0; }
+  .folha-habitos { page:paisagem; color:#000; }
+  .folha-titulo { margin:0 0 2mm; font-size:16pt; }
+  .folha-alvo { font-size:11pt; margin:0 0 2mm; }
+  .grade-rolagem { overflow:visible; background:none; border-radius:0; }
+  .rastreador { min-width:0; font-size:8.5pt; }
+  .rastreador th, .rastreador td { border:0.6pt solid #555; height:17mm; }
+  .rastreador thead th { height:auto; }
+  .rastreador .nome { width:42mm; }
+  .rastreador .soma { width:12mm; }
+  .rastreador .fds { background:#eee; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .folha-rodape { color:#333; font-size:8pt; }
+}
+.calc .dica-form { margin:0; font-size:15px; color:var(--muted); }
+.cal-contas { margin:0; font-size:14px; table-layout:fixed; width:100%; min-width:560px; }
+.cal-contas th { text-align:center; font-weight:700; padding:6px 0; }
+.cal-contas td { border:1px solid var(--line); vertical-align:top; height:78px; padding:4px 6px; }
+.cal-contas td.fds { background:color-mix(in srgb, var(--mint) 55%, transparent); }
+.cal-contas td.vazio { background:transparent; border-color:transparent; }
+.cal-contas .num { font-weight:700; font-size:13px; color:var(--muted); }
+.cal-contas ul { list-style:none; padding:0; margin:2px 0 0; }
+.cal-contas li { margin:0 0 3px; font-size:12.5px; line-height:1.25; overflow-wrap:anywhere; max-width:none; }
+.cal-contas li b { display:block; font-size:12px; }
+.lista-contas { width:100%; margin:6px 0 8px; font-size:16px; }
+.lista-contas .v { text-align:right; white-space:nowrap; }
+.lista-contas .ok { width:52px; }
+@page retrato { size:A4 portrait; margin:10mm; }
+.caixa { display:inline-block; width:18px; height:18px; border:1.5px solid var(--muted); border-radius:4px; vertical-align:middle; }
+@media print {
+  body.contas-mes { background:#fff; color:#000; }
+  .contas-mes h1 { display:none !important; }
+  .contas-mes #resultado > :not(.folha-contas) { display:none !important; }
+  .contas-mes main { width:auto; padding:0; }
+  .folha-contas { page:retrato; color:#000; }
+  .folha-contas .folha-titulo { margin:0 0 3mm; font-size:16pt; }
+  .folha-contas .grade-rolagem { overflow:visible; background:none; border-radius:0; margin:0 0 3mm; }
+  .cal-contas { min-width:0; font-size:9pt; }
+  .cal-contas td { border:0.6pt solid #555; height:24mm; }
+  .cal-contas td.vazio { border:0; }
+  .cal-contas td.fds { background:#eee; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .cal-contas .num, .cal-contas li { color:#000; }
+  .lista-contas { font-size:10pt; }
+  .lista-contas th, .lista-contas td { padding:1.2mm 2mm; border-bottom:0.5pt solid #999; }
+  .folha-contas .line { font-size:11pt; }
+  .folha-contas .folha-rodape { color:#333; font-size:8pt; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -33,8 +33,13 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (segredos nunca vão para o git)
+.env
+.env.*
+!.env.example
 .env*.local
+supabase/.temp/
+supabase/functions/.env
 
 # typescript
 *.tsbuildinfo
@@ -66,3 +71,17 @@ Thumbs.db
 
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
+
+# estado de ferramentas das sessões automáticas
+.claude-flow/
+.swarm/
+
+# Arquivos gerados por plugins/ferramentas do ambiente (não fazem parte do projeto)
+.agentic-qe/
+.claude/proven-config.json
+.claude/.proven-config-version
+
+# Banco gerado pelo plugin agentdb (não é do projeto)
+agentdb.db
+agentdb.db-shm
+agentdb.db-wal

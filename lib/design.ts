@@ -4,7 +4,7 @@ const BASE = {
   paper: "#F7F5EF",
   surface: "#FFFFFF",
   ink: "#1E2B26",
-  muted: "#718078",
+  muted: "#5F6D66", // 5,4:1 sobre branco (antes #718078 ficava abaixo do AA)
   green: "#187A61",
   greenDark: "#105A48",
   greenSoft: "#E7F2ED",
@@ -18,7 +18,37 @@ const BASE = {
   blue: "#3478A9",
   blueDark: "#235E84",
   blueSoft: "#EAF2F8",
+  // Versões "de texto" das cores de função: as originais (âmbar 2,4:1 e coral 2,7:1 no papel)
+  // não passam no WCAG AA como texto. Fundos e ícones grandes usam as originais; texto usa estas.
+  amberText: "#8A6414", // 4,9:1 no papel
+  coralText: "#B4513A", // 4,6:1 no papel
+  blueText: "#2B6690", // 5,6:1 no papel
 };
+
+/**
+ * Fichário: cada pilar tem uma cor fixa, usada na aba, no traço do título e nos destaques.
+ * Azul = dinheiro · Verde = rotina e ações · Âmbar = prazos/tarefas · Tinta = anotações.
+ * Coral fica de fora de propósito: só aparece para atraso e erro.
+ */
+export type Pillar = "today" | "money" | "routine" | "tasks" | "notes" | "neutral";
+export const PILLARS: Record<Pillar, { tab: string; tabText: string; text: string; soft: string; label: string }> = {
+  today: { tab: BASE.green, tabText: "#FFFFFF", text: BASE.green, soft: BASE.greenSoft, label: "Hoje" },
+  money: { tab: BASE.blue, tabText: "#FFFFFF", text: BASE.blueText, soft: BASE.blueSoft, label: "Dinheiro" },
+  routine: { tab: "#25805F", tabText: "#FFFFFF", text: BASE.greenDark, soft: BASE.greenSoft, label: "Rotina" },
+  tasks: { tab: BASE.amber, tabText: BASE.ink, text: BASE.amberText, soft: BASE.amberSoft, label: "Tarefas" },
+  notes: { tab: "#5F6D66", tabText: "#FFFFFF", text: "#4F5C56", soft: "#ECEBE5", label: "Anotações" },
+  neutral: { tab: BASE.ink, tabText: "#FFFFFF", text: BASE.ink, soft: "#ECEBE5", label: "" },
+};
+
+/** Qual pilar cada rota usa (a cor da aba e do título). */
+export function pillarForPath(pathname: string): Pillar {
+  if (pathname === "/" || pathname === "") return "today";
+  if (pathname.startsWith("/finance") || pathname.startsWith("/insights") || pathname.startsWith("/planilha")) return "money";
+  if (pathname.startsWith("/habits")) return "routine";
+  if (pathname.startsWith("/tasks") || pathname.startsWith("/reminders")) return "tasks";
+  if (pathname.startsWith("/notes")) return "notes";
+  return "neutral";
+}
 
 export type Palette = { id: string; name: string; primary: string; secondary: string; paper: string };
 
@@ -87,6 +117,6 @@ export const SERIF = Platform.select({ ios: "Georgia", android: "serif", default
 export const PRIORITY_LABELS = { low: "Baixa", medium: "Média", high: "Alta" } as const;
 export const PRIORITY_COLORS = {
   low: { bg: C.greenSoft, text: C.greenDark },
-  medium: { bg: C.amberSoft, text: "#80611E" },
+  medium: { bg: C.amberSoft, text: C.amberText },
   high: { bg: C.coralSoft, text: C.danger },
 } as const;
