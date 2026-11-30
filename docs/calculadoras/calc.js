@@ -180,6 +180,15 @@
     var investido = cents(c + a * n), total = cents(final);
     return { taxaMensal: Math.round(i * 1e6) / 1e4, investido: investido, juros: cents(total - investido), total: total, anos: anos };
   }
+  // Reforma tributária: CBS e IBS são cobrados "por fora", sobre o preço sem o imposto.
+  // reducao: 0, 30, 60 ou 100 (alíquota zero). incluso: o valor informado já tem o imposto dentro.
+  function reforma(valor, incluso, cbsPct, ibsPct, reducao) {
+    var f = 1 - (reducao || 0) / 100, cbsEf = (cbsPct || 0) / 100 * f, ibsEf = (ibsPct || 0) / 100 * f, t = cbsEf + ibsEf;
+    var sem = incluso ? valor / (1 + t) : valor;
+    var cbs = cents(sem * cbsEf), ibs = cents(sem * ibsEf), semC = cents(sem);
+    var com = cents(semC + cbs + ibs), imposto = cents(cbs + ibs);
+    return { semImposto: semC, cbs: cbs, ibs: ibs, imposto: imposto, comImposto: com, aliquotaEfetiva: Math.round(t * 10000) / 100, parteDoPreco: com ? Math.round(imposto / com * 10000) / 100 : 0 };
+  }
   // Quanto rende: poupança, CDB e LCI/LCA no mesmo prazo, com aporte no fim de cada mês.
   // Poupança (Lei 8.177, art. 12, com a Lei 12.703): 0,5% ao mês + TR se a meta Selic passar de 8,5% ao ano;
   // senão, 70% da Selic ao ano em base mensal + TR. Poupança e LCI/LCA são isentas de IR para pessoa física.
@@ -707,7 +716,7 @@
     for (var s = 1; s <= 52; s++) semanas.push(cents(inicial * s));
     return { semanas: semanas, total: cents(inicial * 1378) };
   }
-  root.DaContaCalc = { ANO_TABELAS: ANO_TABELAS, inss: inss, salarioLiquido: salarioLiquido, decimoTerceiro: decimoTerceiro, diasFerias: diasFerias, ferias: ferias, rescisao: rescisao, avosDecimo: avosDecimo, avosFerias: avosFerias, reserva: reserva, metaFalta: metaFalta, horasExtras: horasExtras, orcamento: orcamento, parcelamento: parcelamento, jurosCompostos: jurosCompostos, aliquotaIR: aliquotaIR, quantoRende: quantoRende, quitarDividas: quitarDividas, rotativo: rotativo, melhorDiaCartao: melhorDiaCartao, dividirConta: dividirConta, custoKm: custoKm, alcoolGasolina: alcoolGasolina, alugarFinanciar: alugarFinanciar, valorHora: valorHora, mei: mei, mediaNotas: mediaNotas, faltas: faltas, agua: agua, diasSem: diasSem, rastreador: rastreador, planilhaGastos: planilhaGastos, calendarioContas: calendarioContas, icsContas: icsContas, CATEGORIAS_GASTOS: CATEGORIAS_GASTOS, planoEstudos: planoEstudos, desafio52: desafio52 };
+  root.DaContaCalc = { ANO_TABELAS: ANO_TABELAS, inss: inss, salarioLiquido: salarioLiquido, decimoTerceiro: decimoTerceiro, diasFerias: diasFerias, ferias: ferias, rescisao: rescisao, avosDecimo: avosDecimo, avosFerias: avosFerias, reserva: reserva, metaFalta: metaFalta, horasExtras: horasExtras, orcamento: orcamento, parcelamento: parcelamento, jurosCompostos: jurosCompostos, aliquotaIR: aliquotaIR, quantoRende: quantoRende, quitarDividas: quitarDividas, rotativo: rotativo, melhorDiaCartao: melhorDiaCartao, dividirConta: dividirConta, custoKm: custoKm, alcoolGasolina: alcoolGasolina, alugarFinanciar: alugarFinanciar, valorHora: valorHora, mei: mei, mediaNotas: mediaNotas, faltas: faltas, agua: agua, diasSem: diasSem, rastreador: rastreador, planilhaGastos: planilhaGastos, calendarioContas: calendarioContas, icsContas: icsContas, CATEGORIAS_GASTOS: CATEGORIAS_GASTOS, planoEstudos: planoEstudos, desafio52: desafio52, reforma: reforma };
 
   if (typeof document === "undefined") return;
   var brl = function (v) { return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
@@ -772,6 +781,23 @@
     var r = horasExtras(s, num("jornada") || 220, num("horas"), parseFloat(document.getElementById("adicional").value));
     return linhas([["Sua hora normal", r.hora], ["Sua hora extra", r.extra], ["Total das horas extras", r.total, 1]]);
   };
+  telas.reforma = function () {
+    var v = num("valor");
+    if (!v) return null;
+    var incluso = document.getElementById("incluso").value === "sim", red = parseFloat(document.getElementById("reducao").value) || 0;
+    var r = reforma(v, incluso, num("cbs"), num("ibs"), red);
+    var pct = function (x) { return x.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%"; };
+    var teste = document.getElementById("cenario").value === "2026";
+    return linhas([["Preço sem os impostos", r.semImposto], ["CBS (federal)", r.cbs], ["IBS (estados e municípios)", r.ibs], ["Total de imposto", r.imposto], ["Preço final ao cliente", r.comImposto, 1]]) +
+      '<p class="note">Alíquota somada de ' + pct(r.aliquotaEfetiva) + ' sobre o preço sem imposto. Do preço final, ' + pct(r.parteDoPreco) + ' são CBS e IBS.' +
+      (teste ? ' Em 2026 os valores aparecem na nota, mas não são pagos à parte: servem de teste e são abatidos do PIS e da Cofins.' : ' As alíquotas do sistema completo ainda não foram fixadas: este número é uma simulação.') + '</p>';
+  };
+  var cenarios = { "2026": [0.9, 0.1], "2033": [8.8, 17.7] };
+  document.addEventListener("change", function (e) {
+    if (!e.target || e.target.id !== "cenario") return;
+    var c = cenarios[e.target.value]; if (!c) return;
+    document.getElementById("cbs").value = c[0]; document.getElementById("ibs").value = c[1];
+  });
   telas.orcamento = function () {
     var v = num("renda");
     if (!v) return null;
