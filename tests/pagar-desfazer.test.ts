@@ -84,3 +84,16 @@ describe("mensagem depois de pagar", () => {
     expect(plain(paidMessage("", 50.5))).toBe("Despesa paga: R$ 50,50 já saiu do saldo.");
   });
 });
+
+import { selectionTotals } from "../lib/finance-extra";
+describe("soma dos escolhidos", () => {
+  it("soma despesas, receitas e o que falta pagar", () => {
+    const r = selectionTotals([
+      { kind: "expense", amount: 100.1, paid: false },
+      { kind: "expense", amount: 50.2, paid: true },
+      { kind: "income", amount: 400, paid: true },
+    ]);
+    expect(r).toEqual({ expense: 150.3, income: 400, pending: 100.1, net: 249.7 });
+    expect(selectionTotals([])).toEqual({ expense: 0, income: 0, pending: 0, net: 0 });
+  });
+});

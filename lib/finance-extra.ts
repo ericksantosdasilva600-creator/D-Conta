@@ -379,3 +379,13 @@ export function duplicateTransaction(t: Transaction, targetMonth: string, now = 
     createdAt: now.toISOString(),
   };
 }
+
+/** Soma dos movimentos escolhidos: quanto sai, quanto entra e quanto dos que saem ainda falta pagar. */
+export function selectionTotals(items: Pick<Transaction, "kind" | "amount" | "paid">[]) {
+  let expense = 0, income = 0, pending = 0;
+  for (const t of items) {
+    if (t.kind === "expense") { expense += t.amount; if (!t.paid) pending += t.amount; } else income += t.amount;
+  }
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return { expense: round(expense), income: round(income), pending: round(pending), net: round(income - expense) };
+}

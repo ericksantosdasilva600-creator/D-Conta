@@ -11,7 +11,7 @@ import { TransactionDetail } from "@/components/TransactionDetail";
 import { MonthPicker } from "@/components/MonthPicker";
 import { BulkDateModal } from "@/components/BulkDateModal";
 import { SimulationPanel } from "@/components/SimulationPanel";
-import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, setTransactionPaid, paidMessage, type DateChange } from "@/lib/finance-extra";
+import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, setTransactionPaid, selectionTotals, paidMessage, type DateChange } from "@/lib/finance-extra";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
@@ -44,7 +44,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState<Transaction | null>(null);
-  // Selecionar vários movimentos para mudar a data (ou copiar para outro mês) de todos de uma vez.
+  // Selecionar vários movimentos (soma, mudar data, duplicar) (ou copiar para outro mês) de todos de uma vez.
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState<"move" | "copy" | null>(null);
@@ -134,6 +134,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const selectedItems = filtered.filter((item) => selected.includes(item.id));
   const toggleSelected = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
   const stopSelecting = () => { setSelecting(false); setSelected([]); setBulk(null); };
+  const totals = selectionTotals(selectedItems);
   const allListedSelected = filtered.length > 0 && selectedItems.length === filtered.length;
 
   const applyBulk = (change: DateChange) => {
@@ -242,7 +243,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
               <Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{moreFilters ? "Esconder filtros" : `Mais filtros${advancedFilterCount ? ` (${advancedFilterCount} ativos)` : ""}`}</Text>
               <MaterialCommunityIcons name={moreFilters ? "chevron-up" : "chevron-down"} size={17} color={C.greenDark} />
             </Pressable>
-            {filtered.length ? <Pressable onPress={() => (selecting ? stopSelecting() : setSelecting(true))} accessibilityRole="button" accessibilityState={{ selected: selecting }} accessibilityLabel={selecting ? "Sair da seleção" : "Selecionar vários movimentos para mudar a data"} style={[moreFiltersBtn, selecting ? { backgroundColor: C.blueText } : null]}>
+            {filtered.length ? <Pressable onPress={() => (selecting ? stopSelecting() : setSelecting(true))} accessibilityRole="button" accessibilityState={{ selected: selecting }} accessibilityLabel={selecting ? "Sair da seleção" : "Selecionar vários movimentos (soma, mudar data, duplicar)"} style={[moreFiltersBtn, selecting ? { backgroundColor: C.blueText } : null]}>
               <MaterialCommunityIcons name={selecting ? "close" : "checkbox-multiple-marked-outline"} size={17} color={selecting ? "#FFFFFF" : C.greenDark} />
               <Text style={{ color: selecting ? "#FFFFFF" : C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>{selecting ? "Sair da seleção" : "Selecionar"}</Text>
             </Pressable> : null}
@@ -280,6 +281,11 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
         <Text accessibilityLiveRegion="polite" style={selectCount}>{selectedItems.length === 0 ? "Toque nos movimentos" : `${selectedItems.length} ${selectedItems.length === 1 ? "escolhido" : "escolhidos"}`}</Text>
         <Pressable onPress={() => setSelected(allListedSelected ? [] : filtered.map((item) => item.id))} accessibilityRole="button" style={selectLink}><Text style={selectLinkText}>{allListedSelected ? "Limpar" : "Escolher todos"}</Text></Pressable>
       </View>
+      {selectedItems.length ? <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
+        {totals.expense > 0 ? <Text style={selectSum}>Despesas: {money(totals.expense, data.currency)}{totals.pending > 0 && totals.pending !== totals.expense ? ` · ainda a pagar ${money(totals.pending, data.currency)}` : ""}</Text> : null}
+        {totals.income > 0 ? <Text style={selectSum}>Receitas: {money(totals.income, data.currency)}</Text> : null}
+        {totals.income > 0 && totals.expense > 0 ? <Text style={selectSum}>Diferença: {money(totals.net, data.currency)}</Text> : null}
+      </View> : null}
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         <Pressable onPress={() => setBulk("move")} disabled={!selectedItems.length} accessibilityRole="button" style={[selectBtn, { backgroundColor: C.green, opacity: selectedItems.length ? 1 : 0.45 }]}><MaterialCommunityIcons name="calendar-edit" size={17} color="#FFFFFF" /><Text style={[selectBtnText, { color: "#FFFFFF" }]}>Mudar data</Text></Pressable>
         <Pressable onPress={() => setBulk("copy")} disabled={!selectedItems.length} accessibilityRole="button" style={[selectBtn, { backgroundColor: C.greenSoft, opacity: selectedItems.length ? 1 : 0.45 }]}><MaterialCommunityIcons name="content-copy" size={17} color={C.greenDark} /><Text style={[selectBtnText, { color: C.greenDark }]}>Duplicar</Text></Pressable>
@@ -344,6 +350,7 @@ const monthArrow = { width: 40, height: 42, borderRadius: 14, backgroundColor: "
 const monthPill = { flex: 1, minHeight: 42, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 8, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)" };
 const monthNameText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 15, fontWeight: "800" as const, flexShrink: 1 };
 const selectBar = { position: "absolute" as const, left: 14, right: 84, bottom: 12, backgroundColor: C.surface, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 10, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 };
+const selectSum = { color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
 const selectCount = { color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "800" as const, flexShrink: 1 };
 const selectLink = { paddingVertical: 4, paddingHorizontal: 4 };
 const selectLinkText = { color: C.blueText, fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };
