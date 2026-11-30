@@ -6,6 +6,8 @@ import { isValidDateKey, localDateKey } from "@/lib/format";
 import { deleteCachedReceipt } from "@/lib/receipt-cache";
 import { LOCAL_ONLY } from "@/lib/local-mode";
 import { DEFAULT_PREFS, normalizePrefs, normalizeReminder, type NotificationPrefs, type Reminder } from "@/lib/reminders";
+import { normalizeSheets } from "@/lib/sheet-store";
+import type { SheetTab } from "@/lib/sheet-engine";
 
 export type Priority = "low" | "medium" | "high";
 export type TransactionKind = "expense" | "income";
@@ -133,14 +135,20 @@ export type AppData = {
   studySubjects: StudySubject[];
   studyItems: StudyItem[];
   darkMode: boolean;
+  /** "auto" segue o modo escuro do aparelho. Dados antigos: darkMode true vira "dark"; o resto, "auto". */
+  themeMode: ThemeMode;
   browserNotifications: boolean;
   focus: string[];
   reminders: Reminder[];
   notificationPrefs: NotificationPrefs;
   profile: UserProfile;
   tourDone: boolean;
+  /** Aba Planilha (modo manual). Dados antigos não têm o campo: começa vazia. */
+  sheets: SheetsData;
 };
 
+export type ThemeMode = "auto" | "light" | "dark";
+export type SheetsData = { tabs: SheetTab[]; activeTabId: string; financeLink: boolean };
 export type UserProfile = { name: string; gender: string; country: string; state: string; source: string; occupation: string; interests: string[]; goal: string; ageRange: string };
 
 // A chave legada permanece intacta após migração; os novos dados Dá Conta usam uma chave independente.
@@ -177,12 +185,14 @@ export function makeDefaultData(): AppData {
     studySubjects: [],
     studyItems: [],
     darkMode: false,
+    themeMode: "auto",
     browserNotifications: false,
     focus: [],
     reminders: [],
     notificationPrefs: { ...DEFAULT_PREFS },
     profile: { name: "", gender: "", country: "", state: "", source: "", occupation: "", interests: [], goal: "", ageRange: "" },
     tourDone: false,
+    sheets: { tabs: [], activeTabId: "", financeLink: false },
   };
 }
 
@@ -205,12 +215,14 @@ function normalizeExtras(saved: Record<string, unknown>) {
     studySubjects: listOf<StudySubject>(saved.studySubjects, (r) => typeof r.name === "string" ? { id: r.id as string, name: r.name } : null),
     studyItems: listOf<StudyItem>(saved.studyItems, (r) => typeof r.title === "string" ? { id: r.id as string, subjectId: stringValue(r.subjectId), title: r.title, kind: r.kind === "exam" || r.kind === "reading" ? r.kind : "assignment", dueDate: stringValue(r.dueDate), done: r.done === true } : null),
     darkMode: saved.darkMode === true,
+    themeMode: (saved.themeMode === "light" || saved.themeMode === "dark" || saved.themeMode === "auto" ? saved.themeMode : saved.darkMode === true ? "dark" : "auto") as ThemeMode,
     browserNotifications: saved.browserNotifications === true,
     focus: stringList(saved.focus),
     reminders: Array.isArray(saved.reminders) ? saved.reminders.map(normalizeReminder).filter((r): r is Reminder => r !== null) : [],
     notificationPrefs: normalizePrefs(saved.notificationPrefs),
     profile: (() => { const r = asRecord(saved.profile); return { name: stringValue(r?.name).slice(0, 40), gender: stringValue(r?.gender), country: stringValue(r?.country), state: stringValue(r?.state), source: stringValue(r?.source), occupation: stringValue(r?.occupation), interests: stringList(r?.interests), goal: stringValue(r?.goal), ageRange: stringValue(r?.ageRange) }; })(),
     tourDone: saved.tourDone === true,
+    sheets: normalizeSheets(saved.sheets),
   };
 }
 

@@ -2,13 +2,14 @@ import React from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { C, PRIORITY_COLORS, PRIORITY_LABELS, SANS, SERIF } from "@/lib/design";
+import { usePathname } from "expo-router";
+import { C, PILLARS, PRIORITY_COLORS, PRIORITY_LABELS, SANS, SERIF, pillarForPath } from "@/lib/design";
 import type { Priority } from "@/lib/app-data";
 import { useAppData } from "@/lib/app-data";
 
 export function Page({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const { width } = useWindowDimensions();
-  const maxWidth = Platform.OS === "web" && width >= 1024 ? Math.min(1040, width - 300) : 560;
+  const maxWidth = Platform.OS === "web" && width >= 1024 ? 880 : 560;
   const inner = <View style={[styles.content, { maxWidth }]}>{children}</View>;
   return (
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
@@ -17,14 +18,20 @@ export function Page({ children, scroll = true }: { children: React.ReactNode; s
   );
 }
 
+/** A lupa fica no cabeçalho de cada tela (antes era um botão flutuante que cobria o conteúdo). */
+export const SearchContext = React.createContext<(() => void) | null>(null);
+
 export function Header({ eyebrow, title, subtitle, right }: { eyebrow?: string; title: string; subtitle?: string; right?: React.ReactNode }) {
+  const openSearch = React.useContext(SearchContext);
+  const pillar = PILLARS[pillarForPath(usePathname() ?? "/")];
   return (
     <View style={styles.header}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow.toLocaleUpperCase("pt-BR")}</Text>}
+        {!!eyebrow && <View style={styles.eyebrowRow}><View style={[styles.eyebrowMark, { backgroundColor: pillar.tab }]} /><Text style={[styles.eyebrow, { color: pillar.text }]}>{eyebrow.toLocaleUpperCase("pt-BR")}</Text></View>}
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
+      {openSearch ? <IconButton name="magnify" label="Buscar e perguntar ao assistente" onPress={openSearch} /> : null}
       {right}
     </View>
   );
@@ -74,7 +81,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: R
 }
 
 export function Tag({ label, tone = "green", icon }: { label: string; tone?: "green" | "coral" | "amber" | "muted" | "blue"; icon?: React.ComponentProps<typeof MaterialCommunityIcons>["name"] }) {
-  const palette = tone === "coral" ? [C.coralSoft, C.danger] : tone === "amber" ? [C.amberSoft, "#80611E"] : tone === "blue" ? [C.blueSoft, C.blue] : tone === "muted" ? ["#F0EFEA", C.muted] : [C.greenSoft, C.greenDark];
+  const palette = tone === "coral" ? [C.coralSoft, C.danger] : tone === "amber" ? [C.amberSoft, C.amberText] : tone === "blue" ? [C.blueSoft, C.blueText] : tone === "muted" ? ["#F0EFEA", C.muted] : [C.greenSoft, C.greenDark];
   return <View style={[styles.tag, { backgroundColor: palette[0] }]}>{icon ? <MaterialCommunityIcons name={icon} size={13} color={palette[1]} /> : null}<Text style={[styles.tagText, { color: palette[1] }]}>{label}</Text></View>;
 }
 
@@ -170,7 +177,9 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, alignItems: "center" },
   content: { width: "100%", maxWidth: 560, paddingHorizontal: 22, paddingTop: 17, paddingBottom: 30, gap: 22 },
   header: { flexDirection: "row", alignItems: "center", gap: 14 },
-  eyebrow: { fontFamily: SANS, color: C.green, fontWeight: "800", fontSize: 11, letterSpacing: 1.45, marginBottom: 6 },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
+  eyebrowMark: { width: 14, height: 6, borderRadius: 3 },
+  eyebrow: { fontFamily: SANS, color: C.green, fontWeight: "800", fontSize: 11, letterSpacing: 1.45 },
   title: { color: C.ink, fontFamily: SERIF, fontSize: 31, lineHeight: 37, fontWeight: "700", letterSpacing: -0.65 },
   subtitle: { color: C.muted, fontFamily: SANS, fontSize: 14, lineHeight: 20, marginTop: 4 },
   brandMark: { backgroundColor: C.greenSoft, alignItems: "center", justifyContent: "center" },

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { router } from "expo-router";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, BrandMark, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
+import { AppModal, Card, EmptyState, Field, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner, Tag } from "@/components/app-ui";
 import { useAppData, type Note } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
 import { C, SANS } from "@/lib/design";
@@ -82,7 +81,7 @@ export function NotesScreen({ autoCreate = false }: { autoCreate?: boolean } = {
 
   return (
     <Page>
-      <Header eyebrow="DÁ CONTA · ANOTAÇÕES" title="Seu espaço de ideias." subtitle="Anotações, referências e projetos — salvos neste aparelho." right={<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BrandMark size={42} /><IconButton name="cog-outline" label="Abrir configurações" onPress={() => router.push("/settings")} /></View>} />
+      <Header eyebrow="DÁ CONTA · ANOTAÇÕES" title="Seu espaço de ideias." subtitle="Anotações, referências e projetos — salvos neste aparelho." />
       <OfflineBanner />
       <StorageBanner />
       {data.notes.length ? <PrimaryButton title="Nova nota" onPress={openNew} icon="plus" /> : null}
