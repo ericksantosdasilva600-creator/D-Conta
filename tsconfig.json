@@ -23,7 +23,7 @@
     "expo-env.d.ts",
     "nativewind-env.d.ts"
   ],
-  "exclude": ["supabase/functions", "reacut",
+  "exclude": ["supabase/functions", "reacut", ".claude",
     "node_modules",
     "dist"
   ]
