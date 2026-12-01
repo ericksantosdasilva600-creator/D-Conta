@@ -11,6 +11,7 @@ import { TransactionDetail } from "@/components/TransactionDetail";
 import { MonthPicker } from "@/components/MonthPicker";
 import { BulkDateModal } from "@/components/BulkDateModal";
 import { SimulationPanel } from "@/components/SimulationPanel";
+import { SplitPanel } from "@/components/SplitPanel";
 import { addMonths, changeTransactionDate, duplicateTransaction, monthKey, monthLabel, removeTransactionAndUnpay, splitInstallments, syncBillPaid, setTransactionPaid, selectionTotals, paidMessage, type DateChange } from "@/lib/finance-extra";
 import { ACCOUNTS, accountLabel, useAppData, EXPENSE_CATEGORIES, INCOME_CATEGORIES, type AccountId, type FinanceScope, type Priority, type Transaction, type TransactionKind } from "@/lib/app-data";
 import { toast } from "@/lib/toast";
@@ -185,13 +186,14 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
       <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Seu dinheiro, com clareza." : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} />
       <OfflineBanner />
       <StorageBanner />
-      <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Simulação", "Importar"]} selected={section} onSelect={setSection} />
+      <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Simulação", "Dividir conta", "Importar"]} selected={section} onSelect={setSection} />
       {section === "Contas fixas" ? <RecurringBillsPanel onToast={showToast} /> : null}
       {section === "Cartão" ? <CreditCardPanel /> : null}
       {section === "Metas" ? <GoalsPanel onToast={showToast} /> : null}
       {section === "Dívidas" ? <DebtsPanel onToast={showToast} /> : null}
       {section === "Resumo do mês" ? <MonthSummaryPanel /> : null}
       {section === "Simulação" ? <SimulationPanel onToast={showToast} /> : null}
+      {section === "Dividir conta" ? <SplitPanel /> : null}
       {section === "Importar" ? <ImportPanel onToast={showToast} /> : null}
       {section === "Movimentos" ? <>
       {hasTrip ? <ChoiceChips values={["Pessoal", "Viagem"]} selected={scope === "personal" ? "Pessoal" : "Viagem"} onSelect={(value) => { setScope(value === "Viagem" ? "trip" : "personal"); setFilterCategory("Todas categorias"); }} /> : null}
