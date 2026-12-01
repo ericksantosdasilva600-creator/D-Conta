@@ -43,6 +43,8 @@ Responder as 7 perguntas do Dá Conta (ver `100-problemas-do-cotidiano.md`).
 
 ## Fase C. Ouvir pessoas
 - [ ] **C1 Roteiro de 5 perguntas** para conversar com 5 a 10 pessoas e descobrir quais problemas da lista pesam mais (o Erick conversa; o Claude só prepara o roteiro em `conhecimento/`).
+- [ ] **C2 Entrar com Google ou criar conta própria no site (pedido do Erick, 01/12).** O código já existe (login Manus e Supabase, botão Google que só aparece com o provedor ligado), mas o modo publicado é local-only. *Depende do Erick:* reativar o projeto Supabase pausado, ligar o provedor Google e decidir se quer sincronizar os dados na nuvem. Antes de ligar: atualizar a política de privacidade, a CSP em `scripts/finish-site.mjs` e os textos "dados só neste aparelho".
+- [ ] **C3 Conectar o banco (Open Finance) para os Pix e transações aparecerem sozinhos (pedido do Erick, 01/12; ele disse "OnlyFans de informações", o nome certo é Open Finance).** Não dá para fazer direto: só empresas autorizadas pelo Banco Central acessam os bancos. O caminho é um agregador (por exemplo Pluggy ou Belvo; custo e termos a pesquisar), que exige servidor, conta de empresa (CNPJ), consentimento explícito da pessoa e política de privacidade nova (dado bancário é sensível, LGPD). Fica incompatível com o modo local-only e grátis de hoje. *Passo barato e já feito:* Finanças › Importar lê extrato OFX e CSV. Próximo passo possível: facilitar a importação (guia por banco, lembrete semanal, reconhecer Pix). Decisão do Erick antes de qualquer cobrança ou servidor.
 
 ## Registro das execuções
 (cada execução acrescenta uma linha: data, itens feitos, o que ficou pendente e por quê)
