@@ -26,6 +26,7 @@ const BINDER_TABS: { path: string; label: string; icon: Icon; pillar: Pillar }[]
   { path: "/tasks", label: "Tarefas", icon: "checkbox-marked-circle-outline", pillar: "tasks" },
   { path: "/notes", label: "Anotações", icon: "note-text-outline", pillar: "notes" },
   { path: "/planilha", label: "Planilha", icon: "table-large", pillar: "money" },
+  { path: "/ferramentas", label: "Ferramentas", icon: "calculator-variant-outline", pillar: "money" },
 ];
 /** Atalhos menores, à direita das abas. */
 const UTILITY_LINKS: { path: string; label: string; icon: Icon }[] = [
@@ -36,7 +37,7 @@ const UTILITY_LINKS: { path: string; label: string; icon: Icon }[] = [
   { path: "/settings", label: "Configurações", icon: "cog-outline" },
 ];
 /** Rotas que ficam dentro de "Mais" no celular: a aba Mais aparece ativa nelas. */
-const MORE_PATHS = ["/more", "/notes", "/planilha", "/insights", "/reminders", "/plans", "/support", "/settings"];
+const MORE_PATHS = ["/more", "/notes", "/planilha", "/ferramentas", "/insights", "/reminders", "/plans", "/support", "/settings"];
 
 const isActive = (path: string, pathname: string) => path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
 
@@ -81,6 +82,7 @@ export default function TabLayout() {
     <Tabs.Screen name="more" options={{ title: "Mais", tabBarActiveTintColor: C.ink, tabBarLabelStyle: { fontSize: 11, fontWeight: "700", marginTop: 2, color: inMore ? C.ink : C.muted }, tabBarIcon: tabIcon("dots-horizontal-circle-outline", "neutral", inMore) }} />
     <Tabs.Screen name="notes" options={{ href: null }} />
     <Tabs.Screen name="planilha" options={{ href: null }} />
+    <Tabs.Screen name="ferramentas" options={{ href: null }} />
     <Tabs.Screen name="settings" options={{ href: null }} />
     <Tabs.Screen name="reminders" options={{ href: null }} />
     <Tabs.Screen name="plans" options={{ href: null }} />
@@ -110,17 +112,17 @@ export default function TabLayout() {
       <View style={binderInner}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12 }}>
           <BrandMark size={36} />
-          <Text style={brandName}>Dá Conta</Text>
+          {width >= 1180 ? <Text style={brandName}>Dá Conta</Text> : null}
         </View>
-        <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, flex: 1, marginLeft: 18 }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, flex: 1, minWidth: 0, marginLeft: 14 }}>
           {BINDER_TABS.map((t) => {
             const active = isActive(t.path, pathname);
             const p = PILLARS[t.pillar];
             return <Pressable key={t.path} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push(t.path as never)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [binderTab, active ? { backgroundColor: p.tab, paddingBottom: 13, borderColor: p.tab } : { borderTopColor: p.tab, backgroundColor: hovered ? p.soft : C.surface }]}>
+              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [binderTab, { paddingHorizontal: width >= 1280 ? 12 : 9, flexShrink: 1 }, active ? { backgroundColor: p.tab, paddingBottom: 13, borderColor: p.tab } : { borderTopColor: p.tab, backgroundColor: hovered ? p.soft : C.surface }]}>
               <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-                <MaterialCommunityIcons name={t.icon} size={17} color={active ? p.tabText : p.text} />
-                <Text selectable={false} style={[binderLabel, { color: active ? p.tabText : C.ink }]}>{t.label}</Text>
+                
+                <Text selectable={false} numberOfLines={1} style={[binderLabel, { color: active ? p.tabText : C.ink }]}>{t.label}</Text>
               </View>
             </Pressable>;
           })}
