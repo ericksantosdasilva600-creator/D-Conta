@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0"><head><title>Feeds de sites famosos (Dá Conta)</title></head><body>
+<outline text="Educação e estudos" title="Educação e estudos">
+<outline type="rss" text="Coursera Blog" title="Coursera Blog" xmlUrl="https://blog.coursera.org/feed/"/>
+<outline type="rss" text="Descomplica Blog" title="Descomplica Blog" xmlUrl="https://descomplica.com.br/blog/feed/"/>
+<outline type="rss" text="Estratégia Concursos" title="Estratégia Concursos" xmlUrl="https://www.estrategiaconcursos.com.br/blog/feed/"/>
+<outline type="rss" text="Guia do Estudante" title="Guia do Estudante" xmlUrl="https://guiadoestudante.abril.com.br/feed/"/>
+<outline type="rss" text="Khan Academy Blog" title="Khan Academy Blog" xmlUrl="https://blog.khanacademy.org/feed/"/>
+<outline type="rss" text="MIT News" title="MIT News" xmlUrl="https://news.mit.edu/rss/feed"/>
+<outline type="rss" text="TED Blog" title="TED Blog" xmlUrl="https://blog.ted.com/feed/"/>
+<outline type="rss" text="Todos pela Educação" title="Todos pela Educação" xmlUrl="https://todospelaeducacao.org.br/feed/"/>
+</outline>
+<outline text="Finanças e economia" title="Finanças e economia">
+<outline type="rss" text="Banco Central (notícias)" title="Banco Central (notícias)" xmlUrl="https://www.bcb.gov.br/api/feed/sitebcb/sitefeeds/noticias"/>
+<outline type="rss" text="Bloomberg" title="Bloomberg" xmlUrl="https://feeds.bloomberg.com/markets/news.rss"/>
+<outline type="rss" text="Bloomberg Línea" title="Bloomberg Línea" xmlUrl="https://www.bloomberglinea.com.br/arc/outboundfeeds/rss/?outputType=xml"/>
+<outline type="rss" text="Brazil Journal" title="Brazil Journal" xmlUrl="https://braziljournal.com/feed/"/>
+<outline type="rss" text="Forbes Brasil" title="Forbes Brasil" xmlUrl="https://forbes.com.br/feed/"/>
+<outline type="rss" text="Gov.br (notícias)" title="Gov.br (notícias)" xmlUrl="https://www.gov.br/pt-br/noticias/RSS"/>
+<outline type="rss" text="InfoMoney" title="InfoMoney" xmlUrl="https://www.infomoney.com.br/feed/"/>
+<outline type="rss" text="Investing.com Brasil" title="Investing.com Brasil" xmlUrl="https://br.investing.com/rss/news.rss"/>
+<outline type="rss" text="Mercado &amp; Consumo" title="Mercado &amp; Consumo" xmlUrl="https://mercadoeconsumo.com.br/feed/"/>
+<outline type="rss" text="Money Times" title="Money Times" xmlUrl="https://www.moneytimes.com.br/feed/"/>
+<outline type="rss" text="Nerdwallet" title="Nerdwallet" xmlUrl="https://www.nerdwallet.com/blog/feed/"/>
+<outline type="rss" text="Receita Federal" title="Receita Federal" xmlUrl="https://www.gov.br/receitafederal/pt-br/assuntos/noticias/RSS"/>
+<outline type="rss" text="Seu Dinheiro" title="Seu Dinheiro" xmlUrl="https://www.seudinheiro.com/feed/"/>
+<outline type="rss" text="Suno Notícias" title="Suno Notícias" xmlUrl="https://www.suno.com.br/noticias/feed/"/>
+<outline type="rss" text="The Economist (finanças)" title="The Economist (finanças)" xmlUrl="https://www.economist.com/finance-and-economics/rss.xml"/>
+</outline>
+<outline text="Marketing e negócios" title="Marketing e negócios">
+<outline type="rss" text="Ahrefs Blog" title="Ahrefs Blog" xmlUrl="https://ahrefs.com/blog/feed/"/>
+<outline type="rss" text="Backlinko" title="Backlinko" xmlUrl="https://backlinko.com/feed"/>
+<outline type="rss" text="Buffer Blog" title="Buffer Blog" xmlUrl="https://buffer.com/resources/rss/"/>
+<outline type="rss" text="Entrepreneur" title="Entrepreneur" xmlUrl="https://www.entrepreneur.com/latest.rss"/>
+<outline type="rss" text="Fast Company" title="Fast Company" xmlUrl="https://www.fastcompany.com/latest/rss"/>
+<outline type="rss" text="HubSpot Blog" title="HubSpot Blog" xmlUrl="https://blog.hubspot.com/marketing/rss.xml"/>
+<outline type="rss" text="Mari Smith" title="Mari Smith" xmlUrl="https://www.marismith.com/feed/"/>
+<outline type="rss" text="Moz Blog" title="Moz Blog" xmlUrl="https://moz.com/posts/rss/blog"/>
+<outline type="rss" text="Resultados Digitais" title="Resultados Digitais" xmlUrl="https://rockcontent.com/br/blog/feed/"/>
+<outline type="rss" text="Seth Godin" title="Seth Godin" xmlUrl="https://seths.blog/feed/"/>
+<outline type="rss" text="Sprout Social" title="Sprout Social" xmlUrl="https://sproutsocial.com/insights/feed/"/>
+</outline>
+<outline text="Mundo e ciência" title="Mundo e ciência">
+<outline type="rss" text="Al Jazeera" title="Al Jazeera" xmlUrl="https://www.aljazeera.com/xml/rss/all.xml"/>
+<outline type="rss" text="BBC News (mundo)" title="BBC News (mundo)" xmlUrl="https://feeds.bbci.co.uk/news/world/rss.xml"/>
+<outline type="rss" text="Ciência Hoje" title="Ciência Hoje" xmlUrl="https://cienciahoje.org.br/feed/"/>
+<outline type="rss" text="DW (inglês)" title="DW (inglês)" xmlUrl="https://rss.dw.com/rdf/rss-en-all"/>
+<outline type="rss" text="NASA" title="NASA" xmlUrl="https://www.nasa.gov/feed/"/>
+<outline type="rss" text="NPR" title="NPR" xmlUrl="https://feeds.npr.org/1001/rss.xml"/>
+<outline type="rss" text="Nature (notícias)" title="Nature (notícias)" xmlUrl="https://www.nature.com/nature.rss"/>
+<outline type="rss" text="Reuters (via Google News)" title="Reuters (via Google News)" xmlUrl="https://news.google.com/rss/search?q=when:1d+source:Reuters&amp;hl=pt-BR&amp;gl=BR&amp;ceid=BR:pt-419"/>
+<outline type="rss" text="Science Daily" title="Science Daily" xmlUrl="https://www.sciencedaily.com/rss/all.xml"/>
+<outline type="rss" text="Scientific American" title="Scientific American" xmlUrl="https://www.scientificamerican.com/platform/syndication/rss/"/>
+<outline type="rss" text="Space.com" title="Space.com" xmlUrl="https://www.space.com/feeds/all"/>
+<outline type="rss" text="Superinteressante" title="Superinteressante" xmlUrl="https://super.abril.com.br/feed/"/>
+</outline>
+<outline text="Notícias do Brasil" title="Notícias do Brasil">
+<outline type="rss" text="Agência Brasil" title="Agência Brasil" xmlUrl="https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"/>
+<outline type="rss" text="Agência Brasil Cultura" title="Agência Brasil Cultura" xmlUrl="https://agenciabrasil.ebc.com.br/rss/cultura/feed.xml"/>
+<outline type="rss" text="Agência Brasil Economia" title="Agência Brasil Economia" xmlUrl="https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"/>
+<outline type="rss" text="Agência Brasil Educação" title="Agência Brasil Educação" xmlUrl="https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml"/>
+<outline type="rss" text="Agência Brasil Geral" title="Agência Brasil Geral" xmlUrl="https://agenciabrasil.ebc.com.br/rss/geral/feed.xml"/>
+<outline type="rss" text="Agência Brasil Internacional" title="Agência Brasil Internacional" xmlUrl="https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml"/>
+<outline type="rss" text="Agência Brasil Justiça" title="Agência Brasil Justiça" xmlUrl="https://agenciabrasil.ebc.com.br/rss/justica/feed.xml"/>
+<outline type="rss" text="Agência Brasil Saúde" title="Agência Brasil Saúde" xmlUrl="https://agenciabrasil.ebc.com.br/rss/saude/feed.xml"/>
+<outline type="rss" text="Agência Câmara" title="Agência Câmara" xmlUrl="https://www.camara.leg.br/noticias/rss/ultimas-noticias"/>
+<outline type="rss" text="Agência FAPESP" title="Agência FAPESP" xmlUrl="https://agencia.fapesp.br/rss/"/>
+<outline type="rss" text="Agência Senado" title="Agência Senado" xmlUrl="https://www12.senado.leg.br/noticias/rss"/>
+<outline type="rss" text="BBC News Brasil" title="BBC News Brasil" xmlUrl="https://feeds.bbci.co.uk/portuguese/rss.xml"/>
+<outline type="rss" text="CNN Brasil" title="CNN Brasil" xmlUrl="https://www.cnnbrasil.com.br/feed/"/>
+<outline type="rss" text="Carta Capital" title="Carta Capital" xmlUrl="https://www.cartacapital.com.br/feed/"/>
+<outline type="rss" text="DW Brasil" title="DW Brasil" xmlUrl="https://rss.dw.com/xml/rss-br-all"/>
+<outline type="rss" text="Estadão" title="Estadão" xmlUrl="https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/economia/?outputType=xml"/>
+<outline type="rss" text="Exame" title="Exame" xmlUrl="https://exame.com/feed/"/>
+<outline type="rss" text="Folha Cotidiano" title="Folha Cotidiano" xmlUrl="https://feeds.folha.uol.com.br/cotidiano/rss091.xml"/>
+<outline type="rss" text="Folha Educação" title="Folha Educação" xmlUrl="https://feeds.folha.uol.com.br/educacao/rss091.xml"/>
+<outline type="rss" text="Folha Mercado" title="Folha Mercado" xmlUrl="https://feeds.folha.uol.com.br/mercado/rss091.xml"/>
+<outline type="rss" text="Folha Mundo" title="Folha Mundo" xmlUrl="https://feeds.folha.uol.com.br/mundo/rss091.xml"/>
+<outline type="rss" text="Folha Tec" title="Folha Tec" xmlUrl="https://feeds.folha.uol.com.br/tec/rss091.xml"/>
+<outline type="rss" text="Folha de S.Paulo" title="Folha de S.Paulo" xmlUrl="https://feeds.folha.uol.com.br/emcimadahora/rss091.xml"/>
+<outline type="rss" text="G1 (Globo)" title="G1 (Globo)" xmlUrl="https://g1.globo.com/rss/g1/"/>
+<outline type="rss" text="G1 Concursos e Emprego" title="G1 Concursos e Emprego" xmlUrl="https://g1.globo.com/rss/g1/concursos-e-emprego/"/>
+<outline type="rss" text="G1 Economia" title="G1 Economia" xmlUrl="https://g1.globo.com/rss/g1/economia/"/>
+<outline type="rss" text="G1 Educação" title="G1 Educação" xmlUrl="https://g1.globo.com/rss/g1/educacao/"/>
+<outline type="rss" text="G1 Mato Grosso" title="G1 Mato Grosso" xmlUrl="https://g1.globo.com/rss/g1/mato-grosso/"/>
+<outline type="rss" text="G1 Mundo" title="G1 Mundo" xmlUrl="https://g1.globo.com/rss/g1/mundo/"/>
+<outline type="rss" text="G1 Política" title="G1 Política" xmlUrl="https://g1.globo.com/rss/g1/politica/"/>
+<outline type="rss" text="G1 Saúde" title="G1 Saúde" xmlUrl="https://g1.globo.com/rss/g1/ciencia-e-saude/"/>
+<outline type="rss" text="G1 Tecnologia" title="G1 Tecnologia" xmlUrl="https://g1.globo.com/rss/g1/tecnologia/"/>
+<outline type="rss" text="Jornal da USP" title="Jornal da USP" xmlUrl="https://jornal.usp.br/feed/"/>
+<outline type="rss" text="Jovem Pan" title="Jovem Pan" xmlUrl="https://jovempan.com.br/feed"/>
+<outline type="rss" text="Metrópoles" title="Metrópoles" xmlUrl="https://www.metropoles.com/feed"/>
+<outline type="rss" text="Nexo Jornal" title="Nexo Jornal" xmlUrl="https://www.nexojornal.com.br/rss.xml"/>
+<outline type="rss" text="Pesquisa FAPESP" title="Pesquisa FAPESP" xmlUrl="https://revistapesquisa.fapesp.br/feed/"/>
+<outline type="rss" text="Poder360" title="Poder360" xmlUrl="https://www.poder360.com.br/feed/"/>
+<outline type="rss" text="R7" title="R7" xmlUrl="https://www.r7.com/arc/outboundfeeds/rss/"/>
+<outline type="rss" text="The Conversation Brasil" title="The Conversation Brasil" xmlUrl="https://theconversation.com/br/articles.atom"/>
+<outline type="rss" text="Veja" title="Veja" xmlUrl="https://veja.abril.com.br/feed/"/>
+</outline>
+<outline text="Saúde e hábitos" title="Saúde e hábitos">
+<outline type="rss" text="Drauzio Varella" title="Drauzio Varella" xmlUrl="https://drauziovarella.uol.com.br/feed/"/>
+<outline type="rss" text="Healthline" title="Healthline" xmlUrl="https://www.healthline.com/rss/health-news"/>
+<outline type="rss" text="James Clear" title="James Clear" xmlUrl="https://jamesclear.com/feed"/>
+<outline type="rss" text="Ministério da Saúde" title="Ministério da Saúde" xmlUrl="https://www.gov.br/saude/pt-br/assuntos/noticias/RSS"/>
+<outline type="rss" text="Mundo Boa Forma" title="Mundo Boa Forma" xmlUrl="https://mundoboaforma.com.br/feed/"/>
+<outline type="rss" text="Tua Saúde" title="Tua Saúde" xmlUrl="https://www.tuasaude.com/feed/"/>
+<outline type="rss" text="Veja Saúde" title="Veja Saúde" xmlUrl="https://saude.abril.com.br/feed/"/>
+<outline type="rss" text="WHO (OMS) notícias" title="WHO (OMS) notícias" xmlUrl="https://www.who.int/rss-feeds/news-english.xml"/>
+<outline type="rss" text="Zen Habits" title="Zen Habits" xmlUrl="https://zenhabits.net/feed/"/>
+</outline>
+<outline text="Tecnologia" title="Tecnologia">
+<outline type="rss" text="9to5Google" title="9to5Google" xmlUrl="https://9to5google.com/feed/"/>
+<outline type="rss" text="9to5Mac" title="9to5Mac" xmlUrl="https://9to5mac.com/feed/"/>
+<outline type="rss" text="Adrenaline" title="Adrenaline" xmlUrl="https://adrenaline.com.br/feed/"/>
+<outline type="rss" text="Android Authority" title="Android Authority" xmlUrl="https://www.androidauthority.com/feed/"/>
+<outline type="rss" text="Ars Technica" title="Ars Technica" xmlUrl="https://feeds.arstechnica.com/arstechnica/index"/>
+<outline type="rss" text="CSS-Tricks" title="CSS-Tricks" xmlUrl="https://css-tricks.com/feed/"/>
+<outline type="rss" text="Canaltech" title="Canaltech" xmlUrl="https://canaltech.com.br/rss/"/>
+<outline type="rss" text="Cloudflare Blog" title="Cloudflare Blog" xmlUrl="https://blog.cloudflare.com/rss/"/>
+<outline type="rss" text="Convergência Digital" title="Convergência Digital" xmlUrl="https://www.convergenciadigital.com.br/rss/"/>
+<outline type="rss" text="DEV Community" title="DEV Community" xmlUrl="https://dev.to/feed"/>
+<outline type="rss" text="Engadget" title="Engadget" xmlUrl="https://www.engadget.com/rss.xml"/>
+<outline type="rss" text="Expo Blog" title="Expo Blog" xmlUrl="https://expo.dev/changelog/rss.xml"/>
+<outline type="rss" text="GitHub Blog" title="GitHub Blog" xmlUrl="https://github.blog/feed/"/>
+<outline type="rss" text="Google Blog" title="Google Blog" xmlUrl="https://blog.google/rss/"/>
+<outline type="rss" text="Hardware.com.br" title="Hardware.com.br" xmlUrl="https://www.hardware.com.br/rss/"/>
+<outline type="rss" text="Lifehacker" title="Lifehacker" xmlUrl="https://lifehacker.com/feed/rss"/>
+<outline type="rss" text="MIT Technology Review" title="MIT Technology Review" xmlUrl="https://www.technologyreview.com/feed/"/>
+<outline type="rss" text="MacRumors" title="MacRumors" xmlUrl="https://feeds.macrumors.com/MacRumors-All"/>
+<outline type="rss" text="Mashable" title="Mashable" xmlUrl="https://mashable.com/feeds/rss/all"/>
+<outline type="rss" text="Meio &amp; Mensagem" title="Meio &amp; Mensagem" xmlUrl="https://www.meioemensagem.com.br/feed"/>
+<outline type="rss" text="Meio Bit" title="Meio Bit" xmlUrl="https://meiobit.com/feed/"/>
+<outline type="rss" text="Mobile Time" title="Mobile Time" xmlUrl="https://www.mobiletime.com.br/feed/"/>
+<outline type="rss" text="Mozilla Hacks" title="Mozilla Hacks" xmlUrl="https://hacks.mozilla.org/feed/"/>
+<outline type="rss" text="Neofeed" title="Neofeed" xmlUrl="https://neofeed.com.br/feed/"/>
+<outline type="rss" text="Node.js Blog" title="Node.js Blog" xmlUrl="https://nodejs.org/en/feed/blog.xml"/>
+<outline type="rss" text="Olhar Digital" title="Olhar Digital" xmlUrl="https://olhardigital.com.br/feed/"/>
+<outline type="rss" text="OpenAI" title="OpenAI" xmlUrl="https://openai.com/news/rss.xml"/>
+<outline type="rss" text="Product Hunt" title="Product Hunt" xmlUrl="https://www.producthunt.com/feed"/>
+<outline type="rss" text="React Native Blog" title="React Native Blog" xmlUrl="https://reactnative.dev/blog/rss.xml"/>
+<outline type="rss" text="Showmetech" title="Showmetech" xmlUrl="https://www.showmetech.com.br/feed/"/>
+<outline type="rss" text="Smashing Magazine" title="Smashing Magazine" xmlUrl="https://www.smashingmagazine.com/feed/"/>
+<outline type="rss" text="Stack Overflow Blog" title="Stack Overflow Blog" xmlUrl="https://stackoverflow.blog/feed/"/>
+<outline type="rss" text="Startups.com.br" title="Startups.com.br" xmlUrl="https://startups.com.br/feed/"/>
+<outline type="rss" text="Supabase Blog" title="Supabase Blog" xmlUrl="https://supabase.com/rss.xml"/>
+<outline type="rss" text="TecMundo" title="TecMundo" xmlUrl="https://rss.tecmundo.com.br/feed"/>
+<outline type="rss" text="TechCrunch" title="TechCrunch" xmlUrl="https://techcrunch.com/feed/"/>
+<outline type="rss" text="Tecnoblog" title="Tecnoblog" xmlUrl="https://tecnoblog.net/feed/"/>
+<outline type="rss" text="Tecnologia (The Verge)" title="Tecnologia (The Verge)" xmlUrl="https://www.theverge.com/rss/index.xml"/>
+<outline type="rss" text="Vercel Blog" title="Vercel Blog" xmlUrl="https://vercel.com/atom"/>
+<outline type="rss" text="Wired" title="Wired" xmlUrl="https://www.wired.com/feed/rss"/>
+<outline type="rss" text="freeCodeCamp" title="freeCodeCamp" xmlUrl="https://www.freecodecamp.org/news/rss/"/>
+<outline type="rss" text="web.dev" title="web.dev" xmlUrl="https://web.dev/feed.xml"/>
+</outline></body></opml>

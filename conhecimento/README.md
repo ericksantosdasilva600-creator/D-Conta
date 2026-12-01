@@ -73,3 +73,6 @@ Todos são vídeos de captura de comentário ("comenta X que eu mando o link"). 
 - O Erick autorizou aplicar o que aprende dos vídeos e deixar guardado aqui na base (ver as seções de reels, TikTok e YouTube acima). Ferramentas de terceiros citadas nos vídeos (Unslop, RTK, Claude SEO etc.) continuam exigindo "pode instalar" dele para cada uma, com revisão do código antes.
 - **Entrar com Google ou criar conta própria no site:** item C2 do `plano-de-melhorias.md`. Depende de reativar o Supabase e ligar o provedor Google.
 - **Conectar com qualquer banco, para cada Pix e transação aparecer no app:** é o Open Finance (ele disse "OnlyFans"). Item C3 do plano. Precisa de agregador pago, servidor, CNPJ e política de privacidade nova; hoje o app é local-only e grátis. O que já existe: importar extrato OFX ou CSV em Finanças › Importar.
+
+## Feeds de sites famosos (01/12/2026)
+- Lista testada de 138 feeds RSS/Atom de sites conhecidos (notícias, finanças, tecnologia, saúde, educação, marketing), para o site do Erick: `feeds-de-sites-famosos.md` (tabela), `.json` (o site lê) e `.opml` (importa em qualquer leitor). Regra de uso: só título, data, fonte e link; baixar por tarefa agendada, não direto no navegador (CORS).
