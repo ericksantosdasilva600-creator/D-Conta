@@ -13,6 +13,7 @@ type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 const ITEMS: { path: string; label: string; detail: string; icon: Icon; pillar: Pillar }[] = [
   { path: "/notes", label: "Anotações", detail: "Ideias rápidas, ligadas às tarefas", icon: "note-text-outline", pillar: "notes" },
   { path: "/planilha", label: "Planilha", detail: "Do jeito do Excel: células, fórmulas e abas", icon: "table-large", pillar: "money" },
+  { path: "/ferramentas", label: "Ferramentas", detail: "Calculadoras e guias grátis: 13º, férias, Pomodoro…", icon: "calculator-variant-outline", pillar: "money" },
   { path: "/insights", label: "Gráficos", detail: "Dinheiro, hábitos e água em números", icon: "chart-box-outline", pillar: "money" },
   { path: "/reminders", label: "Lembretes", detail: "Água, remédio, academia, do seu jeito", icon: "bell-outline", pillar: "tasks" },
   { path: "/plans", label: "Dá Conta Pro", detail: "O que vem por aí", icon: "star-four-points-outline", pillar: "neutral" },

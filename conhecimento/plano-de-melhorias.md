@@ -48,3 +48,4 @@ Responder as 7 perguntas do Dá Conta (ver `100-problemas-do-cotidiano.md`).
 (cada execução acrescenta uma linha: data, itens feitos, o que ficou pendente e por quê)
 
 - 30/11 (execução direta, a pedido do Erick): A1–A4 feitas. 293 testes, tsc ok, teste de navegador (desktop e celular) sem falhas. Próximo: A5.
+- 01/12 (pedido do Erick): aba Ferramentas no app com todas as calculadoras e guias do site (42), busca e categorias; cabeçalho do computador ficou só com nomes para caber 7 abas. Soma dos movimentos escolhidos em Finanças (PR 8).
