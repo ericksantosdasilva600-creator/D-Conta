@@ -3,6 +3,7 @@
  * e remaneja tarefas atrasadas. Funções puras, sem IA e sem rede: tudo roda no aparelho.
  */
 import type { Priority, Task } from "./app-data";
+import { isValidDateKey } from "./format";
 
 export type ItemKind = "tarefa" | "compromisso" | "anotacao";
 export type BrainItem = { kind: ItemKind; title: string; text: string; date: string; time: string };
@@ -14,7 +15,7 @@ const addDays = (k: string, n: number) => { const d = parseKey(k); d.setDate(d.g
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const WEEKDAYS: [RegExp, number][] = [
-  [/\bdomingo\b/, 0], [/\bsegunda(-feira)?\b|\bseg\b/, 1], [/\bterca(-feira)?\b|\bter\b/, 2], [/\bquarta(-feira)?\b|\bqua\b/, 3],
+  [/\bdomingo\b/, 0], [/\bsegunda(-feira)?\b|\bseg\b/, 1], [/\bterca(-feira)?\b|\b(?:na|de|ate|pra|para|proxima)\s+ter\b/, 2], [/\bquarta(-feira)?\b|\bqua\b/, 3],
   [/\bquinta(-feira)?\b|\bqui\b/, 4], [/\bsexta(-feira)?\b|\bsex\b/, 5], [/\bsabado\b|\bsab\b/, 6],
 ];
 const APPOINTMENT = /\b(reuniao|consulta|medic[oa]|dentista|aula|prova|entrevista|encontro|aniversario|festa|almoco com|jantar com|cafe com|voo|culto|missa|visita|call|exame|audiencia|formatura|casamento|show|jogo)\b/;
@@ -25,6 +26,7 @@ type Span = { start: number; end: number };
 
 /** Acha data e hora em linguagem natural. Devolve também os trechos usados, para limpar o título. */
 export function findWhen(line: string, today: string): { date: string; time: string; spans: Span[] } {
+  line = line.normalize("NFC");
   const f = fold(line);
   const spans: Span[] = [];
   let date = ""; let time = "";
@@ -33,8 +35,9 @@ export function findWhen(line: string, today: string): { date: string; time: str
     spans.push({ start: m.index, end: m.index + m[0].length }); fn(m); return true;
   };
   // Hora: "14h", "14h30", "14:30", "às 9", "as 9 horas"
-  take(/\b(?:as|a)\s+(\d{1,2})(?:[:h](\d{2}))?\s*(?:h\b|horas?\b)?|\b(\d{1,2})(?:h(\d{2})?\b|:(\d{2})\b)/, (m) => {
-    const h = Number(m[1] ?? m[3]); const mi = Number(m[2] ?? m[4] ?? m[5] ?? 0);
+  // "a 3" sozinho é quantidade ("mandar a 3 clientes"): só vale "a" com "h", "horas" ou ":mm".
+  take(/\bas\s+(\d{1,2})(?:[:h](\d{2}))?\s*(?:h\b|horas?\b)?|\ba\s+(\d{1,2})(?:[:h](\d{2})\b|\s*(?:h\b|horas?\b))|\b(\d{1,2})(?:h(\d{2})?\b|:(\d{2})\b)/, (m) => {
+    const h = Number(m[1] ?? m[3] ?? m[5]); const mi = Number(m[2] ?? m[4] ?? m[6] ?? m[7] ?? 0);
     if (h <= 23 && mi <= 59) time = `${pad(h)}:${pad(mi)}`;
   });
   const [ty, tm, td] = today.split("-").map(Number);
@@ -47,12 +50,18 @@ export function findWhen(line: string, today: string): { date: string; time: str
       if (d < 1 || d > 31 || mo < 1 || mo > 12) return;
       let k = `${y}-${pad(mo)}-${pad(d)}`;
       if (!m[3] && k < today) k = `${y + 1}-${pad(mo)}-${pad(d)}`;
-      date = k;
+      // Só datas que existem (sem 30/02 nem ano com 3 dígitos): data inválida trava o salvamento.
+      if (y >= 1000 && isValidDateKey(k)) date = k;
     })
     && !take(/\bdia (\d{1,2})\b/, (m) => {
       const d = Number(m[1]); if (d < 1 || d > 31) return;
-      const k = `${ty}-${pad(tm)}-${pad(d)}`;
-      date = d >= td ? k : keyOf(new Date(ty, tm, d));
+      // Próximo mês (a partir deste) que tem esse dia: "dia 31" em novembro vai para dezembro.
+      for (let i = 0; i < 13; i++) {
+        const c = new Date(ty, tm - 1 + i, d);
+        if (c.getDate() !== d) continue;
+        const k = keyOf(c);
+        if (k >= today) { date = k; break; }
+      }
     })) {
     for (const [re, wd] of WEEKDAYS) {
       const m = re.exec(f);
@@ -68,7 +77,7 @@ export function findWhen(line: string, today: string): { date: string; time: str
 }
 
 function cleanTitle(line: string, spans: Span[]) {
-  let t = line;
+  let t = line.normalize("NFC");
   for (const s of [...spans].sort((a, b) => b.start - a.start)) t = t.slice(0, s.start) + " " + t.slice(s.end);
   t = t.replace(/^\s*(tarefa|compromisso|evento|ideia|nota|anotacao|anotação|obs)\s*:\s*/i, "");
   let f = fold(t).trim();
@@ -86,7 +95,7 @@ function cleanTitle(line: string, spans: Span[]) {
 
 /** Classifica uma linha do despejo. */
 export function classify(line: string, today: string): BrainItem {
-  const text = line.trim();
+  const text = line.normalize("NFC").trim();
   const f = fold(text);
   const { date, time, spans } = findWhen(text, today);
   const title = cleanTitle(text, spans) || text;

@@ -19,9 +19,10 @@ export function SplitPanel() {
   const total = parseAmount(totalText);
   const people = Math.floor(Number(peopleText) || 0);
   const extra = parseAmount(extraText);
-  const fee = feeText === "" ? 0 : parseAmount(feeText);
+  const fee = feeText.trim() === "" ? 0 : parseAmount(feeText.replace("%", ""));
+  const feeBad = !Number.isFinite(fee) || fee < 0 || fee > 100;
   const tooMuch = extra > total && total > 0;
-  const result = total > 0 && people > 0 && !tooMuch ? splitBill({ total, taxa: fee, pessoas: people, extra, quemExtra: Number(whoText) || people }) : null;
+  const result = total > 0 && people > 0 && !tooMuch && !feeBad ? splitBill({ total, taxa: fee, pessoas: people, extra, quemExtra: Number(whoText) || people }) : null;
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
   return (
@@ -30,7 +31,7 @@ export function SplitPanel() {
       <Card style={{ gap: 10 }}>
         <Field label="Valor da conta" value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0,00" />
         <Field label="Quantas pessoas" value={peopleText} onChangeText={(v) => setPeopleText(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" placeholder="2" />
-        <Field label="Taxa de serviço (%)" value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="10" />
+        <Field label="Taxa de serviço (%)" value={feeText} onChangeText={setFeeText} keyboardType="decimal-pad" placeholder="10" error={feeBad ? "Use um número entre 0 e 100." : undefined} />
         <Field label="Itens só de alguns (bebidas, por exemplo), em reais" value={extraText} onChangeText={setExtraText} keyboardType="decimal-pad" placeholder="0,00 (deixe vazio se não tiver)" />
         {extra > 0 ? <Field label="Quantas pessoas consumiram esses itens" value={whoText} onChangeText={(v) => setWhoText(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" placeholder={String(people || "")} /> : null}
         {tooMuch ? <Text style={{ color: C.coralText, fontFamily: SANS, fontSize: 13 }}>Os itens à parte não podem passar do valor da conta. O valor da conta é a soma de tudo, incluindo esses itens.</Text> : null}

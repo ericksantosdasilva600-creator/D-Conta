@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAppData, type AppData, type SheetsData } from "@/lib/app-data";
 import { C, SANS, SERIF } from "@/lib/design";
 import { toast } from "@/lib/toast";
+import { localDateKey } from "@/lib/format";
 import {
   BG_COLORS, MAX_COLS, MAX_ROWS, cellKey, colName, computeWorkbook, displayValue, inferFormat, isError, literalValue, makeTab, newId,
   parseCSV, parseTSV, rowsToCells, tabToRows, toCSV, toTSV, type Cell, type CellBg, type CellFormat, type SheetTab, type Value,
@@ -242,7 +243,7 @@ export function Spreadsheet() {
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
-  const fileBase = () => `da-conta-planilha-${new Date().toISOString().slice(0, 10)}`;
+  const fileBase = () => `da-conta-planilha-${localDateKey()}`;
   const exportXlsx = async () => {
     try {
       download(writeXlsx(allTabs, (t, k) => workbook.valueOf(t, k)) as BlobPart, `${fileBase()}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

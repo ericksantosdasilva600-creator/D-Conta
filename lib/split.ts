@@ -13,8 +13,11 @@ export function splitBill(o: { total: number; taxa: number; pessoas: number; ext
   const total = Math.max(0, o.total || 0);
   const extra = Math.min(total, Math.max(0, o.extra || 0));
   const quem = extra > 0 ? Math.min(pessoas, Math.max(1, Math.floor(o.quemExtra || pessoas))) : 0;
-  const totalCent = Math.round(total * (1 + taxa) * 100);
-  const extraCent = Math.round(extra * (1 + taxa) * 100);
+  // Conta em centavos inteiros (taxa em centésimos de %), para o meio centavo arredondar sempre para cima.
+  const pct = Math.round(taxa * 10000);
+  const comTaxa = (v: number) => Math.round(Math.round(v * 100) * (10000 + pct) / 10000);
+  const totalCent = comTaxa(total);
+  const extraCent = comTaxa(extra);
   const ideal: number[] = [];
   const pagos: number[] = [];
   let falta = totalCent;

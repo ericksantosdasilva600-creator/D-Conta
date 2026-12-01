@@ -1,6 +1,6 @@
 import { playSound } from "@/lib/sound-player";
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import type { AppData } from "@/lib/app-data";
 import { eventsBetween } from "@/lib/reminders";
 import { msUntilNextChange, periodKey } from "@/lib/today";
@@ -115,12 +115,17 @@ export function useNow(): Date {
     const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { refresh(); schedule(); }, msUntilNextChange()); };
     const onWake = () => { if (typeof document === "undefined" || document.visibilityState === "visible") { refresh(); schedule(); } };
     schedule();
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onWake);
-    if (typeof window !== "undefined") window.addEventListener("focus", onWake);
+    // No celular "window" existe mas não tem addEventListener: lá quem avisa que o app voltou é o AppState.
+    if (Platform.OS !== "web" || typeof document === "undefined" || typeof window === "undefined" || typeof window.addEventListener !== "function") {
+      const sub = AppState.addEventListener("change", (state) => { if (state === "active") { refresh(); schedule(); } });
+      return () => { if (timer) clearTimeout(timer); sub.remove(); };
+    }
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", onWake);
     return () => {
       if (timer) clearTimeout(timer);
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onWake);
-      if (typeof window !== "undefined") window.removeEventListener("focus", onWake);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("focus", onWake);
     };
   }, []);
   return now;

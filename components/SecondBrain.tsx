@@ -5,7 +5,7 @@ import { AppModal, Card, Field, PrimaryButton } from "@/components/app-ui";
 import { useAppData, type AppData, type Note, type Task } from "@/lib/app-data";
 import type { Reminder } from "@/lib/reminders";
 import { C, SANS } from "@/lib/design";
-import { createId, displayDate, localDateKey } from "@/lib/format";
+import { createId, displayDate, isValidDateKey, localDateKey, shiftDateKey } from "@/lib/format";
 import { refreshLocalNotifications } from "@/lib/local-notifications";
 import { planReschedule, splitDump, type BrainItem, type ItemKind } from "@/lib/segundo-cerebro";
 import { toast } from "@/lib/toast";
@@ -20,11 +20,14 @@ const KINDS: { value: ItemKind; label: string; icon: React.ComponentProps<typeof
 export function applyBrainItems(data: AppData, items: BrainItem[], today: string): AppData {
   const now = new Date().toISOString();
   const tasks: Task[] = []; const notes: Note[] = []; const reminders: Reminder[] = [];
-  for (const item of items) {
+  // Compromisso sem data: próxima hora cheia de hoje (9h de amanhã se já passou das 22h), para não nascer no passado.
+  const nextHour = new Date().getHours() + 1;
+  for (const raw of items) {
+    const item = isValidDateKey(raw.date) ? raw : { ...raw, date: "" };
     if (item.kind === "anotacao") {
       notes.push({ id: createId(), title: item.title.length > 60 ? `${item.title.slice(0, 57)}…` : item.title, body: item.text, tags: ["segundo cérebro"], project: "", relatedTaskId: "", createdAt: now, updatedAt: now });
     } else if (item.kind === "compromisso") {
-      reminders.push({ id: createId(), title: item.title, message: "Compromisso anotado no Segundo cérebro.", enabled: true, repeat: "once", date: item.date || today, times: [item.time || "09:00"], every: 1, weekdays: [], monthDay: 1, windowStart: "08:00", windowEnd: "22:00", endDate: "" });
+      reminders.push({ id: createId(), title: item.title, message: "Compromisso anotado no Segundo cérebro.", enabled: true, repeat: "once", date: item.date || (nextHour > 22 ? shiftDateKey(today, 1) : today), times: [item.time || (item.date || nextHour > 22 ? "09:00" : `${String(nextHour).padStart(2, "0")}:00`)], every: 1, weekdays: [], monthDay: 1, windowStart: "08:00", windowEnd: "22:00", endDate: "" });
     } else {
       tasks.push({ id: createId(), title: item.title, description: item.text === item.title ? "" : item.text, status: item.date ? "next" : "backlog", priority: "medium", dueDate: item.date, project: "", linkedBudgetId: "", remindAtDue: Boolean(item.date), createdAt: now, updatedAt: now });
     }
@@ -92,7 +95,8 @@ export function OverdueBanner() {
     updateData(() => updated);
     void refreshLocalNotifications(updated);
     const days = new Set(moves.map((m) => m.to)).size;
-    toast(`${moves.length} ${moves.length === 1 ? "tarefa remanejada" : "tarefas remanejadas"} para ${days === 1 ? "hoje" : `os próximos ${days} dias`}.`);
+    const where = days > 1 ? `os próximos ${days} dias` : moves[0].to === today ? "hoje" : displayDate(moves[0].to);
+    toast(`${moves.length} ${moves.length === 1 ? "tarefa remanejada" : "tarefas remanejadas"} para ${where}.`);
   };
   return (
     <Card style={{ gap: 10, backgroundColor: C.amberSoft, borderColor: C.amberSoft }}>

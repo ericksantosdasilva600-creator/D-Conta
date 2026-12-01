@@ -58,7 +58,8 @@ jobs:
             const { data: abertas } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100,
             });
-            const aviso = abertas.find(i => i.title === titulo);
+            // Só o aviso aberto pelo próprio robô (não PR nem issue de outra pessoa com o mesmo título).
+            const aviso = abertas.find(i => i.title === titulo && !i.pull_request && i.user?.login === "github-actions[bot]");
             if (falhas) {
               const corpo = `Estes endereços não responderam em ${new Date().toISOString()}:\n${falhas}\n\nVerifique o GitHub Pages em Settings > Pages.`;
               if (aviso) {

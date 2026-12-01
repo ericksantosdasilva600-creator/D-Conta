@@ -29,6 +29,23 @@ describe("findWhen", () => {
     expect(findWhen("call 9h30 amanhã", HOJE)).toMatchObject({ date: "2026-12-01", time: "09:30" });
     expect(findWhen("aula 19:15 quarta", HOJE)).toMatchObject({ date: "2026-12-02", time: "19:15" });
   });
+  it("nunca devolve data que não existe", () => {
+    expect(findWhen("pagar boleto dia 31", HOJE).date).toBe("2026-12-31");
+    expect(findWhen("pagar dia 30", "2027-02-01").date).toBe("2027-03-30");
+    expect(findWhen("dentista 30/02", HOJE).date).toBe("");
+    expect(findWhen("prazo 15/12/202", HOJE).date).toBe("");
+  });
+  it("'a 3' sem 'h' é quantidade, não horário", () => {
+    expect(findWhen("mandar mensagem a 3 clientes", HOJE)).toMatchObject({ date: "", time: "" });
+    expect(findWhen("reunião a 15h amanhã", HOJE)).toMatchObject({ date: "2026-12-01", time: "15:00" });
+  });
+  it("o verbo 'ter' não vira terça-feira", () => {
+    expect(findWhen("ter paciência com o projeto", HOJE).date).toBe("");
+    expect(findWhen("reunião na ter", HOJE).date).toBe("2026-12-01");
+  });
+  it("aceita texto com acento decomposto (colado do Mac)", () => {
+    expect(classify("preciso pagar a conta de luz amanhã".normalize("NFD"), HOJE).title).toBe("Pagar a conta de luz");
+  });
   it("não confunde data com horário", () => {
     expect(findWhen("prova 15/12", HOJE).time).toBe("");
   });

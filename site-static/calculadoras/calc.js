@@ -295,7 +295,9 @@
     var pessoas = Math.min(1000, Math.max(1, Math.floor(o.pessoas || 1))), taxa = Math.max(0, o.taxa || 0) / 100;
     var total = Math.max(0, o.total || 0), extra = Math.min(total, Math.max(0, o.extra || 0));
     var quem = extra > 0 ? Math.min(pessoas, Math.max(1, Math.floor(o.quemExtra || pessoas))) : 0;
-    var totalCent = Math.round(total * (1 + taxa) * 100), extraCent = Math.round(extra * (1 + taxa) * 100);
+    // Conta em centavos inteiros (taxa em centésimos de %), para o meio centavo arredondar sempre para cima.
+    var pct = Math.round(taxa * 10000), comTaxa = function (v) { return Math.round(Math.round(v * 100) * (10000 + pct) / 10000); };
+    var totalCent = comTaxa(total), extraCent = comTaxa(extra);
     // Parte ideal de cada um em centavos; arredonda para baixo e dá os centavos que faltam a quem ficou mais perto de subir.
     var ideal = [], pagos = [], falta = totalCent;
     for (var i = 0; i < pessoas; i++) { ideal.push((totalCent - extraCent) / pessoas + (i < quem ? extraCent / quem : 0)); pagos.push(Math.floor(ideal[i] + 1e-9)); falta -= pagos[i]; }

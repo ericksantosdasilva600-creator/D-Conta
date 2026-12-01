@@ -258,6 +258,10 @@ describe("calculadoras 2026", () => {
     const f = C.rescisao({ salario: 3000, admissao: "2025-12-01", saida: "2026-11-20", tipo: "sem", avisoIndenizado: true });
     expect(f.proporcionais).toBe(4333.33);
   });
+  it("dividir a conta arredonda o meio centavo da taxa para cima", () => {
+    expect(C.dividirConta({ total: 1.15, taxa: 10, pessoas: 1 }).total).toBe(1.27);
+    expect(C.dividirConta({ total: 0.5, taxa: 13, pessoas: 1 }).total).toBe(0.57);
+  });
   it("dividir a conta limita o número de pessoas", () => {
     expect(C.dividirConta({ total: 1000, pessoas: 1e8 }).pessoas).toBe(1000);
   });
