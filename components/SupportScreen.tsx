@@ -70,6 +70,7 @@ export function SupportScreen() {
           <Field label="Mensagem" value={message} onChangeText={setMessage} multiline placeholder="Conte o que aconteceu e o que você esperava." style={{ minHeight: 100 }} />
           <PrimaryButton title="Enviar por e-mail" icon="email-outline" onPress={sendSupport} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}><Text selectable style={[muted, { color: C.ink }]}>{BRAND.supportEmail}</Text>{Platform.OS === "web" ? <Pressable onPress={() => void copyEmail()} accessibilityRole="button"><Text style={link}>{copied ? "Copiado" : "Copiar e-mail"}</Text></Pressable> : null}</View>
+          <Text style={muted}>Respondemos em até 2 dias úteis.</Text>
         </Card>
       </View>
 
