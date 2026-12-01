@@ -76,3 +76,6 @@ Todos são vídeos de captura de comentário ("comenta X que eu mando o link"). 
 
 ## Feeds de sites famosos (01/12/2026)
 - Lista testada de 138 feeds RSS/Atom de sites conhecidos (notícias, finanças, tecnologia, saúde, educação, marketing), para o site do Erick: `feeds-de-sites-famosos.md` (tabela), `.json` (o site lê) e `.opml` (importa em qualquer leitor). Regra de uso: só título, data, fonte e link; baixar por tarefa agendada, não direto no navegador (CORS).
+
+## Feedbacks de apps parecidos (01/12/2026)
+- `feedbacks-de-apps-concorrentes.md`: 13 reclamações recorrentes sobre Mobills, Organizze, Spendee, YNAB, Todoist e outros, com fontes, o que o Dá Conta já faz melhor e 5 ideias. Foi uma pesquisa pequena (cerca de 25 páginas), não 100 sites; os limites estão no arquivo.
