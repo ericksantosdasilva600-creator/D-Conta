@@ -60,7 +60,7 @@ export function QuickAddModal({ visible, onClose, onSaved }: { visible: boolean;
   );
 }
 
-const box = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, minHeight: 50, backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.green, borderRadius: 16, paddingLeft: 13, paddingRight: 6 };
-const input = { flex: 1, paddingVertical: 12, color: C.ink, fontFamily: SANS, fontSize: 15 };
-const saveBtn = { width: 38, height: 38, borderRadius: 12, backgroundColor: C.green, alignItems: "center" as const, justifyContent: "center" as const };
+const box = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, minHeight: 58, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 19, paddingLeft: 16, paddingRight: 7, shadowColor: C.shadow, shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 };
+const input = { flex: 1, minWidth: 0, paddingVertical: 14, color: C.ink, fontFamily: SANS, fontSize: 16 };
+const saveBtn = { width: 44, height: 44, borderRadius: 15, backgroundColor: C.green, alignItems: "center" as const, justifyContent: "center" as const };
 const hint = { color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 17, paddingHorizontal: 4 };

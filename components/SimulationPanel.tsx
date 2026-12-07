@@ -82,7 +82,7 @@ export function SimulationPanel({ onToast }: { onToast: (message: string) => voi
         <Text style={muted}>{mode === "average" ? "Meses que ainda não têm movimentos usam a média dos seus últimos 3 meses. Se o mês já tem movimentos, vale o maior entre o registrado e a média." : "Conta só o que você já registrou, mais as contas fixas que ainda não foram pagas."}</Text>
       </View>
 
-      <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, gap: 8, padding: 18 }}>
+      <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, gap: 8, padding: 18 }}>
         <Text style={cardLabel}>{`SOBRA NOS PRÓXIMOS ${MONTHS_SHOWN} MESES`}</Text>
         <Text accessibilityLabel={`Sobra nos próximos ${MONTHS_SHOWN} meses: ${money(totalNew, cur)}`} style={cardValue}>{money(totalNew, cur)}</Text>
         {hasSim ? <View style={{ flexDirection: "row", gap: 10 }}>

@@ -92,7 +92,7 @@ export default function HabitsScreen() {
       <StorageBanner />
       <View style={modeRow}><ModeButton label="Hábitos" selected={activeSection === "habits"} onPress={() => setSection("habits")} /><ModeButton label="Saúde" selected={activeSection === "health"} onPress={() => setSection("health")} /></View>
       {loading ? <Card><Text style={progressHint}>Carregando suas rotinas e registros locais…</Text></Card> : activeSection === "health" ? <HealthTracker autoCreate={create === "health"} onCreateHandled={create === "health" ? finishHealthCapture : undefined} /> : <View style={{ gap: 20 }}>
-      <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 18, gap: 13 }}>
+      <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, padding: 18, gap: 13 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><MaterialCommunityIcons name="calendar-check-outline" size={19} color="rgba(255,255,255,0.78)" /><Text style={progressEyebrow}>{mode === "history" ? "HISTÓRICO DA CHECKLIST" : "CHECKLIST DE HOJE"}</Text></View>
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 10 }}><Text style={progressTitle}>{focusedHabits.length ? `${doneCount} de ${focusedHabits.length} feitos` : mode === "history" ? "Sem rotinas neste dia" : "Sua lista começa aqui"}</Text><Text style={progressPercent}>{focusedHabits.length ? `${Math.round((doneCount / focusedHabits.length) * 100)}%` : "—"}</Text></View>
         <View style={progressTrack}><View style={[progressFill, { width: `${focusedHabits.length ? (doneCount / focusedHabits.length) * 100 : 0}%` }]} /></View>

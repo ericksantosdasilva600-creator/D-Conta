@@ -1,6 +1,6 @@
 import { habitStreak } from "@/lib/habit-streak";
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, Card, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner } from "@/components/app-ui";
@@ -32,6 +32,8 @@ function tipAction(tip: string): { label: string; path: "/tasks" | "/finance" | 
 type CaptureTarget = "notes" | "finance" | "habit" | "health" | "tasks";
 
 export function DashboardScreen() {
+  const { width } = useWindowDimensions();
+  const widePillars = width >= 720;
   const { data, loading, updateData } = useAppData();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -159,7 +161,7 @@ export function DashboardScreen() {
       </Card> : null}
       <PhraseCapture onSaved={showToast} />
       <View style={{ flexDirection: "row", gap: 9 }}>
-        <View style={{ flex: 1 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
+        <View style={{ flex: 1 }}><PrimaryButton title="Registro rápido" tone="sun" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
         <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
       </View>
       <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
@@ -169,7 +171,9 @@ export function DashboardScreen() {
       </Pressable>
       <OverdueBanner />
       <Pressable onPress={() => router.push("/finance")} accessibilityRole="button" style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
-        <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 17, gap: 6 }}>
+        <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, padding: 22, gap: 7, overflow: "hidden" }}>
+          <View pointerEvents="none" style={heroGlow} />
+          <View pointerEvents="none" style={heroGlowSmall} />
           <Text style={heroEyebrow}>SALDO DO MÊS</Text>
           {hasMoneyThisMonth ? <Text style={heroValue}>{money(monthlyBalance, data.currency)}</Text>
             : <Text style={[heroValue, { fontSize: 20, lineHeight: 26 }]}>Ainda não há movimentos este mês</Text>}
@@ -221,11 +225,11 @@ export function DashboardScreen() {
       </Pressable>
       <View style={{ gap: 12 }}>
         <SectionTitle title="Seus pilares" />
-        <View style={{ gap: 9 }}>
-          <PillarCard icon="note-text-outline" title="Anotações" metric={loading ? "Carregando" : `${data.notes.length} ${data.notes.length === 1 ? "nota" : "notas"}`} detail={loading ? "Preparando seus dados locais" : "Ideias salvas e pesquisáveis"} onPress={() => router.push("/notes")} />
-          <PillarCard icon="wallet-outline" title="Finanças" metric={loading ? "Carregando" : hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem movimentos este mês"} detail={loading ? "Preparando seus dados locais" : "Saldo deste mês · contas fixas, cartão e metas"} onPress={() => router.push("/finance")} />
-          <PillarCard icon="heart-pulse" title="Hábitos & Saúde" metric={loading ? "Carregando" : plannedHabits.length ? `${completed.filter((id) => plannedHabits.some((habit) => habit.id === id)).length}/${plannedHabits.length} rotinas` : `${data.healthLogs.filter((log) => log.date === today).length} registros de saúde`} detail={loading ? "Preparando seus dados locais" : "Check-ins, água e atividades do dia"} onPress={() => router.push("/habits")} />
-          <PillarCard icon="checkbox-marked-circle-outline" title="Tarefas" metric={loading ? "Carregando" : tasksDue ? `${tasksDue} para hoje ou atrasadas` : `${openTasks.length} em aberto`} detail={loading ? "Preparando seus dados locais" : "Prioridades, próximos prazos e backlog"} onPress={() => router.push("/tasks")} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          <PillarCard wide={widePillars} icon="note-text-outline" title="Anotações" metric={loading ? "Carregando" : `${data.notes.length} ${data.notes.length === 1 ? "nota" : "notas"}`} detail={loading ? "Preparando seus dados locais" : "Ideias salvas e pesquisáveis"} onPress={() => router.push("/notes")} />
+          <PillarCard wide={widePillars} icon="wallet-outline" title="Finanças" metric={loading ? "Carregando" : hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem movimentos este mês"} detail={loading ? "Preparando seus dados locais" : "Saldo deste mês · contas fixas, cartão e metas"} onPress={() => router.push("/finance")} />
+          <PillarCard wide={widePillars} icon="heart-pulse" title="Hábitos & Saúde" metric={loading ? "Carregando" : plannedHabits.length ? `${completed.filter((id) => plannedHabits.some((habit) => habit.id === id)).length}/${plannedHabits.length} rotinas` : `${data.healthLogs.filter((log) => log.date === today).length} registros de saúde`} detail={loading ? "Preparando seus dados locais" : "Check-ins, água e atividades do dia"} onPress={() => router.push("/habits")} />
+          <PillarCard wide={widePillars} icon="checkbox-marked-circle-outline" title="Tarefas" metric={loading ? "Carregando" : tasksDue ? `${tasksDue} para hoje ou atrasadas` : `${openTasks.length} em aberto`} detail={loading ? "Preparando seus dados locais" : "Prioridades, próximos prazos e backlog"} onPress={() => router.push("/tasks")} />
         </View>
       </View>
       <AppModal visible={captureOpen} title="O que você quer adicionar?" subtitle="Escolha um tipo de registro. Você pode completar os detalhes no formulário seguinte." onClose={() => setCaptureOpen(false)}>
@@ -245,9 +249,9 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
   return <AnimatedProgress value={value} max={max} color={C.green} track={C.line} />;
 }
 
-function PillarCard({ icon, title, metric, detail, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; metric: string; detail: string; onPress: () => void }) {
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${metric}. ${detail}`} style={({ pressed }) => [{ opacity: pressed ? 0.82 : 1 }]}>
-    <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+function PillarCard({ icon, title, metric, detail, onPress, wide }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; metric: string; detail: string; onPress: () => void; wide?: boolean }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${metric}. ${detail}`} style={({ pressed }) => [{ width: wide ? "48.8%" : "100%", opacity: pressed ? 0.82 : 1 }]}>
+    <Card style={{ minHeight: 112, flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
       <View style={pillarIcon}><MaterialCommunityIcons name={icon} size={21} color={C.greenDark} /></View>
       <View style={{ flex: 1, gap: 3 }}><Text style={pillarTitle}>{title}</Text><Text style={pillarMetric}>{metric}</Text><Text style={pillarDetail}>{detail}</Text></View>
       <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} />
@@ -263,21 +267,23 @@ function CaptureOption({ icon, title, detail, onPress }: { icon: React.Component
   </Pressable>;
 }
 
-const heroEyebrow = { color: "rgba(255,255,255,0.78)", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 1.2 };
-const heroSub = { color: "rgba(255,255,255,0.86)", fontFamily: SANS, fontSize: 13, lineHeight: 19 };
-const pillarIcon = { width: 43, height: 43, borderRadius: 15, backgroundColor: C.greenSoft, alignItems: "center" as const, justifyContent: "center" as const };
-const pillarTitle = { color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "800" as const };
-const pillarMetric = { color: C.greenDark, fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
-const pillarDetail = { color: C.muted, fontFamily: SANS, fontSize: 11, lineHeight: 16 };
+const heroGlow = { position: "absolute" as const, width: 230, height: 230, borderRadius: 115, right: -92, top: -128, backgroundColor: C.green, opacity: 0.5 };
+const heroGlowSmall = { position: "absolute" as const, width: 96, height: 96, borderRadius: 48, right: 72, bottom: -66, backgroundColor: C.sun, opacity: 0.2 };
+const heroEyebrow = { color: "rgba(255,255,255,0.72)", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 1.35 };
+const heroSub = { color: "rgba(255,255,255,0.84)", fontFamily: SANS, fontSize: 14, lineHeight: 20, maxWidth: 620 };
+const pillarIcon = { width: 47, height: 47, borderRadius: 16, backgroundColor: C.greenSoft, alignItems: "center" as const, justifyContent: "center" as const };
+const pillarTitle = { color: C.ink, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const, letterSpacing: -0.2 };
+const pillarMetric = { color: C.greenDark, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
+const pillarDetail = { color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 17 };
 const captureRow = { minHeight: 68, flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 5, borderBottomWidth: 1, borderBottomColor: C.line };
-const heroValue = { color: "#FFFFFF", fontFamily: SANS, fontSize: 30, fontWeight: "700" as const, letterSpacing: -0.6 };
-const todayRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 11, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 11 };
-const todayIcon = { width: 36, height: 36, borderRadius: 12, alignItems: "center" as const, justifyContent: "center" as const };
-const smallBtn = { backgroundColor: C.green, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8 };
+const heroValue = { color: "#FFFFFF", fontFamily: SANS, fontSize: 38, lineHeight: 44, fontWeight: "800" as const, letterSpacing: -1.1 };
+const todayRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 19, paddingHorizontal: 14, paddingVertical: 13, shadowColor: C.shadow, shadowOpacity: 0.04, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 1 };
+const todayIcon = { width: 40, height: 40, borderRadius: 14, alignItems: "center" as const, justifyContent: "center" as const };
+const smallBtn = { backgroundColor: C.green, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 };
 const smallBtnText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 12, fontWeight: "800" as const };
 const demoBanner = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, backgroundColor: C.amberSoft, borderRadius: 14, padding: 12 };
 const nudge = { flexDirection: "row" as const, gap: 11, alignItems: "flex-start" as const, backgroundColor: C.blueSoft, borderRadius: 16, padding: 13 };
 const stepRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 7 };
 const streakPill = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "#FCEBDD" };
 const streakText = { color: "#8A3F12", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const };
-const brainRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 11, padding: 14, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed" as const, borderColor: C.green, backgroundColor: C.surface };
+const brainRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: "transparent", backgroundColor: C.greenSoft };

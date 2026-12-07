@@ -1,23 +1,29 @@
 import { Platform } from "react-native";
 
 const BASE = {
-  paper: "#F7F5EF",
-  surface: "#FFFFFF",
-  ink: "#1E2B26",
-  muted: "#5F6D66", // 5,4:1 sobre branco (antes #718078 ficava abaixo do AA)
-  green: "#187A61",
-  greenDark: "#105A48",
-  greenSoft: "#E7F2ED",
+  paper: "#F4F1E8",
+  surface: "#FFFDF8",
+  surfaceRaised: "#FFFFFF",
+  ink: "#17251F",
+  inkSoft: "#2C3B34",
+  muted: "#5B6962", // contraste AA sobre as superfícies claras
+  green: "#14745B",
+  greenDark: "#0B4F3E",
+  greenDeep: "#073B2F",
+  greenSoft: "#E3F0E9",
+  sun: "#F2C230",
+  sunSoft: "#FFF3C4",
   coral: "#E27A5E",
   coralSoft: "#F9ECE7",
   amber: "#C89A3C",
   amberSoft: "#F7F0DF",
-  line: "#E8E5DC",
+  line: "#E3DED2",
+  shadow: "#17352B",
   danger: "#B94B42",
   dangerSoft: "#FBECE9",
-  blue: "#3478A9",
-  blueDark: "#235E84",
-  blueSoft: "#EAF2F8",
+  blue: "#2F6F9F",
+  blueDark: "#205678",
+  blueSoft: "#E7F0F7",
   // Versões "de texto" das cores de função: as originais (âmbar 2,4:1 e coral 2,7:1 no papel)
   // não passam no WCAG AA como texto. Fundos e ícones grandes usam as originais; texto usa estas.
   amberText: "#8A6414", // 4,9:1 no papel
@@ -54,7 +60,7 @@ export type Palette = { id: string; name: string; primary: string; secondary: st
 
 /** Paletas prontas: o usuário escolhe em Configurações › Aparência. */
 export const PALETTES: Palette[] = [
-  { id: "nyvo", name: "Verde Dá Conta", primary: "#187A61", secondary: "#3478A9", paper: "#F7F5EF" },
+  { id: "nyvo", name: "Verde Dá Conta", primary: "#14745B", secondary: "#2F6F9F", paper: "#F4F1E8" },
   { id: "ocean", name: "Oceano", primary: "#1F6FB2", secondary: "#14918B", paper: "#F3F6F9" },
   { id: "violet", name: "Violeta", primary: "#6A4BC4", secondary: "#B4497F", paper: "#F6F4FA" },
   { id: "rose", name: "Rosa", primary: "#C2416F", secondary: "#7A55B8", paper: "#FBF4F6" },
@@ -87,6 +93,7 @@ export function paletteColors(p: Palette) {
     paper: p.paper,
     green: p.primary,
     greenDark: mix(p.primary, "#000000", 0.28),
+    greenDeep: mix(p.primary, "#000000", 0.48),
     greenSoft: mix(p.primary, "#FFFFFF", 0.89),
     blue: p.secondary,
     blueDark: mix(p.secondary, "#000000", 0.28),

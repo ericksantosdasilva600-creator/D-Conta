@@ -204,7 +204,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
         <PrimaryButton title="Registrar primeiro gasto" onPress={openNew} icon="plus" />
         <Text style={[mutedText, { fontSize: 12, textAlign: "center" }]}>Dica: na tela Hoje dá para escrever “gastei 45 no mercado”.</Text>
       </Card> : <>
-      <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 19, gap: 14 }}>
+      <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, padding: 19, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text style={balanceLabel}>{scope === "personal" ? (allMonths ? "RESUMO DE TODOS OS MESES" : "RESUMO DO MÊS") : "SALDO DA VIAGEM"}</Text><MaterialCommunityIcons name={scope === "personal" ? "wallet-outline" : "map-marker-path"} size={19} color="rgba(255,255,255,0.78)" /></View>
         {scope === "personal" ? <>
           {/* Escolher o mês: setas para o mês anterior e o próximo; tocar no nome abre os 12 meses do ano. */}

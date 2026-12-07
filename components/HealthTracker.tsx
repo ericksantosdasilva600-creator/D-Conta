@@ -61,7 +61,7 @@ export function HealthTracker({ autoCreate = false, onCreateHandled }: { autoCre
   return <View style={{ gap: 20 }}>
     <DatePickerField label="Dia selecionado" value={selectedDate} onChange={setSelectedDate} />
     {loading ? <Card><Text style={helper}>Carregando seus registros de saúde…</Text></Card> : <>
-    <Card style={{ backgroundColor: C.greenDark, borderColor: C.greenDark, padding: 18 }}>
+    <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, padding: 18 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><MaterialCommunityIcons name="chart-box-outline" size={19} color="rgba(255,255,255,0.78)" /><Text style={eyebrow}>RESUMO DO DIA</Text></View>
       <Text style={summary}>{waterTotal.toLocaleString("pt-BR")} ml de água</Text>
       <Text style={summarySub}>{dayLogs.length} {dayLogs.length === 1 ? "registro" : "registros"} · {durationTotal} min de atividades</Text>
