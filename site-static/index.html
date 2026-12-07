@@ -124,50 +124,111 @@
   .btn-on-forest:hover { border-color: #fff; background: rgba(255,255,255,.08); }
   .btn-sm { min-height: 44px; padding: 0 18px; font-size: 15px; }
 
-  .hero { position: relative; background:
-      radial-gradient(1200px 500px at 80% -10%, color-mix(in srgb, var(--green) 55%, var(--forest)), transparent 60%),
-      linear-gradient(170deg, var(--forest), var(--forest-2));
-    color: var(--ink-on-forest); overflow: hidden; padding-block: 96px 112px; }
-  .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 72px; align-items: center; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 13px/1 var(--body);
-    letter-spacing: .04em; text-transform: uppercase; color: var(--muted-on-forest);
-    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
-    padding: 8px 14px; border-radius: 999px; margin-bottom: 22px; }
-  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sun); }
-  .hero h1 { font-size: clamp(42px, 6.2vw, 76px); line-height: .98; margin-bottom: 20px; }
-  .hero .lead { font-size: clamp(17px, 1.8vw, 20px); color: #D5E7DE; max-width: 38ch; margin: 0 0 36px; }
-  .hero .lead b { color: #fff; font-weight: 600; }
+  .hero { position: relative; isolation: isolate; overflow: hidden; color: var(--ink-on-forest);
+    background: linear-gradient(155deg, #123f31 0%, var(--forest) 42%, var(--forest-2) 100%);
+    padding-block: clamp(64px, 8vw, 104px) clamp(76px, 9vw, 118px); }
+  .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; filter: blur(2px); pointer-events: none; z-index: -1; }
+  .hero::before { width: 620px; height: 620px; right: -180px; top: -260px;
+    background: radial-gradient(circle, rgba(243,194,76,.34), rgba(63,184,147,.16) 42%, transparent 70%);
+    animation: dc-drift 11s ease-in-out infinite alternate; }
+  .hero::after { width: 520px; height: 520px; left: -220px; bottom: -300px;
+    background: radial-gradient(circle, rgba(63,184,147,.34), transparent 68%);
+    animation: dc-drift 13s ease-in-out infinite alternate-reverse; }
+  @keyframes dc-drift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-34px,26px,0) scale(1.08); } }
+  .hero-grid { display: grid; grid-template-columns: minmax(0,1.02fr) minmax(340px,.98fr); gap: clamp(40px,6vw,76px); align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 13px/1 var(--body);
+    letter-spacing: .05em; text-transform: uppercase; color: var(--ink-on-forest);
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+    padding: 9px 14px; border-radius: 999px; margin-bottom: 24px; }
+  .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 5px rgba(243,194,76,.16); }
+  .hero h1 { font-size: clamp(48px, 6.6vw, 82px); line-height: .94; margin-bottom: 24px; max-width: 9.5ch; }
+  .hero h1 .word { display: inline-block; opacity: 0; transform: translateY(26px) rotate(1.5deg); animation: dc-word .72s cubic-bezier(.2,.8,.25,1) forwards; animation-delay: calc(var(--i) * 95ms); }
+  @keyframes dc-word { to { opacity: 1; transform: none; } }
+  .hero .lead { font-size: clamp(17px, 1.8vw, 20px); color: #D5E7DE; max-width: 39ch; margin: 0 0 34px; }
+  .hero .lead b { color: #fff; font-weight: 700; }
   .ctas { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .reassure { margin: 16px 0 0; font-size: 14.5px; color: var(--muted-on-forest); display: flex; align-items: center; gap: 8px; }
+  .no-signup { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+    background: var(--sun); color: var(--sun-ink); font: 800 14px/1.15 var(--body); transform: rotate(-2deg);
+    box-shadow: 0 12px 30px rgba(243,194,76,.28); }
+  .reassure { margin: 18px 0 0; font-size: 14.5px; color: var(--muted-on-forest); display: flex; align-items: center; gap: 8px; }
   .reassure svg { flex: none; }
-  .trust-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 30px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--muted-on-forest); }
+  .trust-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 28px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--muted-on-forest); }
   .trust-row li { display: inline-flex; align-items: center; gap: 8px; }
   .trust-row li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sun); }
 
-  .demo { justify-self: end; width: 100%; max-width: 390px; background: var(--surface); color: var(--ink);
-    border-radius: 26px; padding: 20px; box-shadow: var(--shadow-lg); position: relative; }
-  .demo .greet { font: 800 24px/1.1 var(--display); letter-spacing: -0.02em; margin: 2px 2px 14px; }
-  .demo .replay { position: absolute; top: 16px; right: 16px; border: 0; background: transparent; color: var(--green); font: 600 13px var(--body); cursor: pointer; padding: 6px 8px; border-radius: 8px; }
-  .typer { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 16px;
-    border: 1.5px solid var(--green); border-radius: 14px; background: var(--surface-2); font-size: 16px; }
-  .typed { white-space: nowrap; overflow: hidden; }
-  .caret { width: 2px; height: 22px; background: var(--green); animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .balance { margin-top: 14px; border-radius: 16px; background: linear-gradient(150deg, var(--forest), var(--forest-2)); color: #fff; padding: 16px 18px; }
-  .balance small { display: block; font-size: 13px; opacity: .78; letter-spacing: .02em; }
-  .balance strong { display: block; font: 800 34px/1.1 var(--display); letter-spacing: -0.02em; }
-  .moves { margin-top: 12px; display: grid; gap: 10px; }
-  .move { display: flex; align-items: center; gap: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; font-size: 15px; }
-  .move .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--mint); display: grid; place-items: center; flex: none; font-size: 19px; }
-  .move b { display: block; font-size: 15px; }
-  .move span { color: var(--muted); font-size: 13px; }
-  .move .val { margin-left: auto; font-weight: 700; }
-  .move.new { animation: drop .5s cubic-bezier(.2,.9,.3,1.2) both; border-color: var(--green); }
-  @keyframes drop { from { opacity: 0; transform: translateY(-16px) scale(.97); } to { opacity: 1; transform: none; } }
-  .toast { position: absolute; left: 20px; right: 20px; bottom: -20px; background: var(--ink); color: var(--bg);
-    border-radius: 13px; padding: 13px 16px; font-size: 14.5px; font-weight: 600; display: flex; gap: 9px; align-items: center;
-    opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; box-shadow: var(--shadow); }
-  .toast.show { opacity: 1; transform: none; }
+  .dc-stage { position: relative; justify-self: center; width: min(100%, 460px); perspective: 1200px; padding: 18px 18px 0; }
+  .dc-hint { position: relative; z-index: 4; width: fit-content; margin: 0 auto 14px; padding: 8px 13px; border-radius: 999px;
+    background: rgba(255,253,248,.94); color: var(--forest-2); font: 800 13px/1 var(--body); box-shadow: var(--shadow); }
+  .dc-phone-wrap { position: relative; width: min(100%, 372px); margin-inline: auto; outline-offset: 6px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .dc-phone-wrap:active { cursor: grabbing; }
+  .dc-phone { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx,4deg)) rotateY(var(--ry,-8deg));
+    will-change: transform; filter: drop-shadow(0 38px 44px rgba(0,0,0,.34)); }
+  .dc-phone-shell { position: relative; overflow: hidden; border-radius: 42px; padding: 11px;
+    background: linear-gradient(145deg,#17362b,#071f18 58%,#1d4b3a); border: 1px solid rgba(255,255,255,.22); }
+  .dc-phone-shell::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(420px circle at var(--mx,72%) var(--my,12%), rgba(255,255,255,.30), transparent 42%); mix-blend-mode: screen; }
+  .dc-screen { position: relative; min-height: 590px; overflow: hidden; border-radius: 33px; background: #F7F3E8; color: #14211C; }
+  .dc-notch { position: absolute; z-index: 6; top: 9px; left: 50%; width: 104px; height: 24px; transform: translateX(-50%); border-radius: 999px; background: #071f18; }
+  .dc-status { display: flex; justify-content: space-between; padding: 13px 22px 6px; font: 700 12px/1 var(--body); color: #486057; }
+  .dc-app-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
+  .dc-app-head b { font: 800 24px/1 var(--display); letter-spacing: -.03em; }
+  .dc-example { flex: none; padding: 6px 8px; border-radius: 999px; background: #FFF0BD; color: #6B5200; font: 800 10px/1 var(--body); text-transform: uppercase; letter-spacing: .05em; }
+  .dc-panels { position: relative; min-height: 438px; }
+  .dc-panel { position: absolute; inset: 0; padding: 4px 18px 18px; opacity: 0; transform: translateX(18px); pointer-events: none; transition: opacity .32s ease, transform .32s ease; }
+  .dc-panel.active { opacity: 1; transform: none; pointer-events: auto; position: relative; }
+  .dc-balance { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; color: #fff;
+    background: radial-gradient(300px 160px at 90% -20%, rgba(243,194,76,.48), transparent 62%), linear-gradient(145deg,#17755B,#0A3A2E);
+    transform: translate3d(calc(var(--px,0) * 5px), calc(var(--py,0) * 4px), 34px); }
+  .dc-balance small { display: block; color: #CDE8DC; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .dc-balance strong { display: block; margin-top: 3px; font: 800 38px/1.05 var(--display); letter-spacing: -.035em; }
+  .dc-balance span { display: block; margin-top: 7px; color: #DDF2E8; font-size: 13px; }
+  .dc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
+  .dc-kpi { border: 1px solid #E4DECF; border-radius: 18px; background: #FFFDF8; padding: 13px; box-shadow: 0 8px 20px rgba(20,50,40,.06); }
+  .dc-kpi small { display: block; color: #68766E; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .dc-kpi b { display: block; margin-top: 3px; font: 800 19px/1.1 var(--display); }
+  .dc-chart { margin-top: 11px; border: 1px solid #E4DECF; border-radius: 20px; background: #FFFDF8; padding: 15px; }
+  .dc-chart-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
+  .dc-chart-head b { font: 800 16px/1 var(--display); }
+  .dc-chart-head span { color: #68766E; font-size: 12px; }
+  .dc-bar-row { display: grid; grid-template-columns: 58px 1fr 78px; align-items: center; gap: 9px; margin-top: 9px; font-size: 12px; }
+  .dc-track { height: 12px; overflow: hidden; border-radius: 999px; background: #E9E4D6; }
+  .dc-fill { height: 100%; width: 0; border-radius: inherit; transition: width .75s cubic-bezier(.2,.8,.25,1); }
+  .dc-fill.in { background: #1C8366; }
+  .dc-fill.out { background: #D95D4E; }
+  .dc-bar-row output { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dc-list { display: grid; gap: 9px; margin-top: 11px; }
+  .dc-row { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 10px 12px; border: 1px solid #E4DECF; border-radius: 16px; background: #FFFDF8; font-size: 14px; }
+  .dc-row.new { animation: dc-drop .5s cubic-bezier(.2,.9,.3,1.2) both; border-color: #1C8366; }
+  @keyframes dc-drop { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .dc-check { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #B9C8BF; color: transparent; font-weight: 900; transition: .25s ease; }
+  .dc-row.done .dc-check { background: #1C8366; border-color: #1C8366; color: #fff; transform: scale(1.08); }
+  .dc-row.done .dc-row-label { color: #68766E; text-decoration: line-through; }
+  .dc-row small { display: block; color: #7A877F; font-size: 12px; line-height: 1.25; }
+  .dc-row .dc-value { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dc-value.neg { color: #C94F42; } .dc-value.pos { color: #14745B; }
+  .dc-progress { height: 12px; overflow: hidden; border-radius: 999px; background: #E9E4D6; margin: 12px 0 4px; }
+  .dc-progress span { display: block; height: 100%; width: 40%; border-radius: inherit; background: linear-gradient(90deg,#1C8366,#F3C24C); transition: width .6s ease; }
+  .dc-panel h3 { font-size: 24px; margin: 8px 0 4px; }
+  .dc-panel .dc-sub { color: #68766E; font-size: 14px; margin: 0 0 12px; }
+  button.dc-row { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+  .dc-tabs { position: absolute; z-index: 4; left: 14px; right: 14px; bottom: 13px; display: grid; grid-template-columns: repeat(4,1fr); gap: 5px;
+    padding: 6px; border-radius: 22px; background: rgba(255,253,248,.94); border: 1px solid #E4DECF; box-shadow: 0 14px 34px rgba(20,50,40,.14); backdrop-filter: blur(10px); }
+  .dc-tab { min-height: 48px; border: 0; border-radius: 16px; background: transparent; color: #68766E; font: 800 11px/1.1 var(--body); cursor: pointer; }
+  .dc-tab[aria-selected="true"] { background: #0E4A3B; color: #fff; }
+  .dc-chip { position: absolute; z-index: 3; padding: 10px 13px; border-radius: 16px; background: #FFFDF8; color: #0A3A2E;
+    font: 800 13px/1.15 var(--body); box-shadow: 0 18px 38px rgba(0,0,0,.22); pointer-events: none; }
+  .dc-chip small { display: block; color: #68766E; font-size: 11px; font-weight: 700; }
+  .dc-chip-a { left: -4px; top: 118px; transform: translate3d(calc(var(--px,0) * -12px), calc(var(--py,0) * -8px), 70px) rotate(-5deg); }
+  .dc-chip-b { right: -2px; top: 300px; transform: translate3d(calc(var(--px,0) * 13px), calc(var(--py,0) * 9px), 80px) rotate(4deg); }
+  .dc-chip-c { left: 2px; bottom: 112px; transform: translate3d(calc(var(--px,0) * -9px), calc(var(--py,0) * 10px), 60px) rotate(3deg); }
+  .dc-controls { position: relative; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 22px; }
+  .dc-action { min-height: 48px; padding: 0 15px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28);
+    background: rgba(255,255,255,.10); color: #fff; font: 800 14px/1 var(--body); cursor: pointer; backdrop-filter: blur(8px);
+    transition: transform .15s ease, background .15s ease, opacity .15s ease; }
+  .dc-action:hover:not(:disabled) { background: rgba(255,255,255,.18); transform: translateY(-2px); }
+  .dc-action:disabled { opacity: .48; cursor: default; }
+  .dc-message { min-height: 24px; margin: 12px 0 0; text-align: center; color: #DDF2E8; font-size: 14px; font-weight: 700; }
+  .dc-example-note { margin: 2px 0 0; text-align: center; color: var(--muted-on-forest); font-size: 12.5px; }
 
   section { padding-block: clamp(88px, 13vw, 160px); }
   .sec-head { max-width: 640px; margin-bottom: 64px; }
@@ -250,7 +311,9 @@
   .reveal { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .caret { animation: none; }
+    .hero::before, .hero::after, .hero h1 .word { animation: none; }
+    .hero h1 .word { opacity: 1; transform: none; }
+    .dc-panel, .dc-fill, .dc-progress span, .dc-action { transition: none; }
     .feat:hover, .card:hover, .btn-sun:hover { transform: none; }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -260,7 +323,7 @@
 
   @media (max-width: 920px) {
     .hero-grid, .trust-grid { grid-template-columns: 1fr; gap: 40px; }
-    .demo { justify-self: start; }
+    .dc-stage { justify-self: center; }
     .features, .steps, .cards { grid-template-columns: 1fr 1fr; }
     .screens { grid-template-columns: repeat(3, 1fr); }
     .screens figure:nth-child(even) { margin-top: 0; }
@@ -272,7 +335,10 @@
     .novo-grid { grid-template-columns: 1fr; }
     .novo-grid .phone { max-width: 260px; margin-inline: auto; }
     .head-cta .link-muted { display: none; }
-    .hero { padding-bottom: 64px; }
+    .hero { padding-top: 52px; padding-bottom: 68px; }
+    .dc-stage { padding-inline: 4px; }
+    .dc-chip-a { left: 0; } .dc-chip-b { right: 0; } .dc-chip-c { display: none; }
+    .dc-screen { min-height: 570px; }
   }
 </style>
 <script type="application/ld+json">
@@ -348,14 +414,15 @@
   <div class="wrap hero-grid">
     <div>
       <span class="eyebrow"><span class="dot"></span> Grátis · sem anúncios · sem cadastro</span>
-      <h1>Você dá conta.<br>A gente organiza.</h1>
-      <p class="lead">Dinheiro, contas do mês, hábitos, provas e tarefas num app só. Escreva do jeito que fala, como <b>“gastei 45 no mercado”</b>, e pronto: o Dá Conta entende e organiza para você.</p>
+      <h1 aria-label="Você dá conta. A gente organiza."><span aria-hidden="true"><span class="word" style="--i:0">Você</span> <span class="word" style="--i:1">dá</span> <span class="word" style="--i:2">conta.</span><br><span class="word" style="--i:3">A</span> <span class="word" style="--i:4">gente</span> <span class="word" style="--i:5">organiza.</span></span></h1>
+      <p class="lead">Comece pela parte boa: saldo, contas, hábitos e tarefas organizados num lugar só. Escreva do jeito que fala, como <b>“gastei 45 no mercado”</b>, e veja a tela responder.</p>
       <div class="ctas">
-        <a class="btn btn-sun" href="./app/">Começar grátis</a>
-        <a class="btn btn-on-forest" href="#como">Ver como funciona</a>
+        <a class="btn btn-sun" href="./app/">Abrir o Dá Conta</a>
+        <span class="no-signup">Sem cadastro — abre e usa</span>
+        <a class="btn btn-on-forest" href="./calculadoras/">Ver calculadoras</a>
       </div>
       <p class="reassure">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="#F3C24C"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="#F3C24C"/></svg>
         Não precisa instalar nem criar conta: abre direto no navegador.
       </p>
       <ul class="trust-row">
@@ -365,18 +432,91 @@
       </ul>
     </div>
 
-    <div class="demo" role="group" aria-label="Demonstração: registrar um gasto escrevendo uma frase">
-      <button class="replay" type="button" id="replay">Ver de novo</button>
-      <div class="greet">Boa noite, Ana.</div>
-      <div class="typer" role="img" aria-label="Campo de texto com a frase: gastei 45 no mercado">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1C8366" d="M11 15H6l7-14v8h5l-7 14z"/></svg>
-        <span class="typed" id="typed"></span><span class="caret" aria-hidden="true"></span>
+    <div class="dc-stage" id="dc-stage">
+      <p class="dc-hint">Arraste o celular · toque nas telas</p>
+      <div class="dc-chip dc-chip-a" aria-hidden="true"><small>Conta da semana</small><span data-dc-bills-chip>R$ 455,00</span></div>
+      <div class="dc-chip dc-chip-b" aria-hidden="true"><small>Hábitos de hoje</small><span data-dc-habits-chip>2 de 5 feitos</span></div>
+      <div class="dc-chip dc-chip-c" aria-hidden="true"><small>Registro rápido</small>gastei 45 no mercado</div>
+
+      <div class="dc-phone-wrap" id="dc-phone-wrap" tabindex="0" role="group" aria-label="Celular interativo de demonstração. Arraste para os lados para girar, use as setas do teclado ou toque nas abas internas.">
+        <div class="dc-phone" id="dc-phone">
+          <div class="dc-phone-shell">
+            <div class="dc-notch" aria-hidden="true"></div>
+            <div class="dc-screen">
+              <div class="dc-status" aria-hidden="true"><span>19:15</span><span>Dá Conta</span></div>
+              <div class="dc-app-head"><b id="dc-screen-title">Hoje</b><span class="dc-example">Exemplo</span></div>
+
+              <div class="dc-panels">
+                <div class="dc-panel active" id="dc-panel-hoje" role="tabpanel" aria-label="Tela Hoje de exemplo">
+                  <div class="dc-balance">
+                    <small>Saldo do mês</small>
+                    <strong class="tnum" data-dc-balance>R$ 725,00</strong>
+                    <span>Dinheiro, contas e rotina sob controle.</span>
+                  </div>
+                  <div class="dc-kpis">
+                    <div class="dc-kpi"><small>Contas da semana</small><b class="tnum" data-dc-bills>R$ 455,00</b></div>
+                    <div class="dc-kpi"><small>Hábitos de hoje</small><b data-dc-habits>2 de 5</b></div>
+                  </div>
+                  <div class="dc-chart" aria-label="Gráfico de exemplo de entradas e saídas do mês">
+                    <div class="dc-chart-head"><b>Entradas e saídas</b><span>este mês</span></div>
+                    <div class="dc-bar-row"><span>Entradas</span><div class="dc-track"><div class="dc-fill in" data-dc-bar-in></div></div><output data-dc-income>R$ 3.200,00</output></div>
+                    <div class="dc-bar-row"><span>Saídas</span><div class="dc-track"><div class="dc-fill out" data-dc-bar-out></div></div><output data-dc-expenses>R$ 2.475,00</output></div>
+                  </div>
+                  <div class="dc-list" data-dc-habit-list="hoje"></div>
+                </div>
+
+                <div class="dc-panel" id="dc-panel-financas" role="tabpanel" aria-label="Tela Finanças de exemplo" hidden>
+                  <h3>Finanças</h3>
+                  <p class="dc-sub">Veja para onde o dinheiro foi, sem planilha.</p>
+                  <div class="dc-balance">
+                    <small>Saldo do mês</small>
+                    <strong class="tnum" data-dc-balance>R$ 725,00</strong>
+                    <span><span data-dc-income>R$ 3.200,00</span> entraram · <span data-dc-expenses>R$ 2.475,00</span> saíram</span>
+                  </div>
+                  <div class="dc-list" id="dc-finance-list">
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Salário</span><small>Entrada do mês</small></span><span class="dc-value pos">+R$ 3.200,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Aluguel</span><small>Conta fixa</small></span><span class="dc-value neg">−R$ 1.200,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Mercado</span><small>Compras do mês</small></span><span class="dc-value neg">−R$ 640,00</span></div>
+                  </div>
+                </div>
+
+                <div class="dc-panel" id="dc-panel-habitos" role="tabpanel" aria-label="Tela Hábitos de exemplo" hidden>
+                  <h3>Hábitos</h3>
+                  <p class="dc-sub"><strong data-dc-habits>2 de 5</strong> feitos hoje. Um passo de cada vez.</p>
+                  <div class="dc-progress" aria-hidden="true"><span data-dc-progress></span></div>
+                  <div class="dc-list" data-dc-habit-list="habitos"></div>
+                </div>
+
+                <div class="dc-panel" id="dc-panel-tarefas" role="tabpanel" aria-label="Tela Tarefas de exemplo" hidden>
+                  <h3>Tarefas</h3>
+                  <p class="dc-sub">Toque numa tarefa para marcar como feita.</p>
+                  <div class="dc-list" id="dc-task-list">
+                    <button class="dc-row done" type="button" aria-pressed="true"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Revisar contas da semana</span><small>Hoje</small></span></button>
+                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Estudar 25 minutos</span><small>Depois do jantar</small></span></button>
+                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Preparar a mochila</span><small>Antes de dormir</small></span></button>
+                  </div>
+                </div>
+              </div>
+
+              <nav class="dc-tabs" aria-label="Telas da demonstração">
+                <button class="dc-tab" type="button" role="tab" aria-selected="true" data-dc-tab="hoje">Hoje</button>
+                <button class="dc-tab" type="button" role="tab" aria-selected="false" data-dc-tab="financas">Finanças</button>
+                <button class="dc-tab" type="button" role="tab" aria-selected="false" data-dc-tab="habitos">Hábitos</button>
+                <button class="dc-tab" type="button" role="tab" aria-selected="false" data-dc-tab="tarefas">Tarefas</button>
+              </nav>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="balance"><small>Saldo de novembro</small><strong class="tnum" id="saldo">R$ 2.842,20</strong></div>
-      <div class="moves" id="moves">
-        <div class="move"><div class="ic" aria-hidden="true">⛽</div><div><b>Posto Shell</b><span>Combustível · ontem</span></div><div class="val tnum">−R$ 150,00</div></div>
+
+      <div class="dc-controls" aria-label="Testar a demonstração">
+        <button class="dc-action" type="button" id="dc-expense">Registrar gasto · R$ 45</button>
+        <button class="dc-action" type="button" id="dc-habit">Marcar hábito</button>
+        <button class="dc-action" type="button" id="dc-pay">Pagar conta</button>
+        <button class="dc-action" type="button" id="dc-reset">Recomeçar</button>
       </div>
-      <div class="toast" id="toast" aria-hidden="true">✓ Despesa de R$ 45,00 salva em Mercado.</div>
+      <p class="dc-message" id="dc-message" aria-live="polite">Mexa no celular e veja o Dá Conta responder.</p>
+      <p class="dc-example-note">Valores de exemplo, só para demonstração.</p>
     </div>
   </div>
 </section>
@@ -547,51 +687,245 @@
 
 <script>
 (() => {
-  const phrase = "gastei 45 no mercado";
-  const typed = document.getElementById("typed");
-  const saldo = document.getElementById("saldo");
-  const moves = document.getElementById("moves");
-  const toast = document.getElementById("toast");
-  const replay = document.getElementById("replay");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fmt = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  let timers = [];
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const addMove = (animate) => {
-    const el = document.createElement("div");
-    el.className = "move" + (animate ? " new" : "");
-    el.innerHTML = '<div class="ic" aria-hidden="true">🛒</div><div><b>Mercado</b><span>Escrito agora mesmo</span></div><div class="val tnum">−R$ 45,00</div>';
-    moves.prepend(el);
+  const stage = document.getElementById("dc-stage");
+  const wrap = document.getElementById("dc-phone-wrap");
+  const phone = document.getElementById("dc-phone");
+  const message = document.getElementById("dc-message");
+  const habitNames = ["Beber água", "Treinar", "Ler 5 páginas", "Revisar gastos", "Dormir cedo"];
+  const billQueue = [
+    { label: "Energia", value: 180 },
+    { label: "Internet", value: 120 },
+    { label: "Água", value: 155 }
+  ];
+  const initial = () => ({ balance: 725, income: 3200, expenses: 2475, bills: 455, habitsDone: 2, billIndex: 0 });
+  let state = initial();
+  let displayedBalance = reduce ? state.balance : 0;
+  let balanceFrame = 0;
+
+  const habitLists = document.querySelectorAll("[data-dc-habit-list]");
+  habitLists.forEach((list) => {
+    habitNames.forEach((name, index) => {
+      const row = document.createElement("div");
+      row.className = "dc-row";
+      row.dataset.habitIndex = String(index);
+      row.innerHTML = '<span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label"></span><small>Exemplo de hoje</small></span>';
+      row.querySelector(".dc-row-label").textContent = name;
+      list.appendChild(row);
+    });
+  });
+
+  const setText = (selector, value) => document.querySelectorAll(selector).forEach((el) => { el.textContent = value; });
+  const animateBalance = (target) => {
+    cancelAnimationFrame(balanceFrame);
+    if (reduce) { displayedBalance = target; setText("[data-dc-balance]", fmt(target)); return; }
+    const from = displayedBalance;
+    const start = performance.now();
+    const duration = 650;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      displayedBalance = from + (target - from) * eased;
+      setText("[data-dc-balance]", fmt(displayedBalance));
+      if (t < 1) balanceFrame = requestAnimationFrame(tick);
+    };
+    balanceFrame = requestAnimationFrame(tick);
   };
-  const reset = () => {
-    timers.forEach(clearTimeout); timers = [];
-    if (typed) typed.textContent = ""; if (saldo) saldo.textContent = fmt(2842.2);
-    if (toast) toast.classList.remove("show");
-    while (moves && moves.children.length > 1) moves.firstElementChild.remove();
+
+  const render = (animate = true) => {
+    if (animate) animateBalance(state.balance);
+    else { displayedBalance = state.balance; setText("[data-dc-balance]", fmt(state.balance)); }
+    setText("[data-dc-income]", fmt(state.income));
+    setText("[data-dc-expenses]", fmt(state.expenses));
+    setText("[data-dc-bills]", fmt(state.bills));
+    setText("[data-dc-bills-chip]", fmt(state.bills));
+    setText("[data-dc-habits]", state.habitsDone + " de 5");
+    setText("[data-dc-habits-chip]", state.habitsDone + " de 5 feitos");
+    document.querySelectorAll("[data-dc-progress]").forEach((el) => { el.style.width = (state.habitsDone / 5 * 100) + "%"; });
+    const max = Math.max(state.income, state.expenses, 1);
+    document.querySelectorAll("[data-dc-bar-in]").forEach((el) => { el.style.width = (state.income / max * 100) + "%"; });
+    document.querySelectorAll("[data-dc-bar-out]").forEach((el) => { el.style.width = (state.expenses / max * 100) + "%"; });
+    document.querySelectorAll("[data-habit-index]").forEach((row) => {
+      row.classList.toggle("done", Number(row.dataset.habitIndex) < state.habitsDone);
+    });
+    document.getElementById("dc-habit").disabled = state.habitsDone >= 5;
+    document.getElementById("dc-pay").disabled = state.billIndex >= billQueue.length;
   };
-  const run = () => {
-    if (!typed) return;
-    reset();
-    if (reduce) { typed.textContent = phrase; saldo.textContent = fmt(2797.2); addMove(false); toast.classList.add("show"); return; }
-    [...phrase].forEach((ch, i) => later(() => { typed.textContent += ch; }, 500 + i * 65));
-    const done = 500 + phrase.length * 65 + 400;
-    later(() => { typed.textContent = ""; addMove(true); toast.classList.add("show"); }, done);
-    const start = 2842.2, end = 2797.2, steps = 16;
-    for (let s = 1; s <= steps; s++) later(() => { saldo.textContent = fmt(start - (start - end) * (s / steps)); }, done + 120 + s * 28);
-    later(() => { toast.classList.remove("show"); }, done + 2600);
+
+  const addFinanceRow = (label, detail, value) => {
+    const list = document.getElementById("dc-finance-list");
+    if (!list) return;
+    const row = document.createElement("div");
+    row.className = "dc-row new";
+    row.dataset.dcDynamic = "1";
+    row.innerHTML = '<span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label"></span><small></small></span><span class="dc-value neg"></span>';
+    row.querySelector(".dc-row-label").textContent = label;
+    row.querySelector("small").textContent = detail;
+    row.querySelector(".dc-value").textContent = "−" + fmt(value);
+    list.prepend(row);
+    while (list.children.length > 5) list.lastElementChild.remove();
   };
-  if (replay) replay.addEventListener("click", run);
-  later(run, 400);
+
+  document.getElementById("dc-expense").addEventListener("click", () => {
+    state.balance -= 45;
+    state.expenses += 45;
+    addFinanceRow("Mercado", "Registrado agora", 45);
+    message.textContent = "Gasto de R$ 45,00 registrado. Saldo e gráfico atualizados.";
+    render(true);
+  });
+
+  document.getElementById("dc-habit").addEventListener("click", () => {
+    if (state.habitsDone >= 5) return;
+    const name = habitNames[state.habitsDone];
+    state.habitsDone += 1;
+    message.textContent = "Hábito marcado: " + name + ". Agora são " + state.habitsDone + " de 5.";
+    render(false);
+  });
+
+  document.getElementById("dc-pay").addEventListener("click", () => {
+    const bill = billQueue[state.billIndex];
+    if (!bill) return;
+    state.billIndex += 1;
+    state.balance -= bill.value;
+    state.expenses += bill.value;
+    state.bills -= bill.value;
+    addFinanceRow(bill.label, "Conta paga agora", bill.value);
+    message.textContent = bill.label + " paga: " + fmt(bill.value) + ". Contas da semana atualizadas.";
+    render(true);
+  });
+
+  document.getElementById("dc-reset").addEventListener("click", () => {
+    state = initial();
+    document.querySelectorAll("[data-dc-dynamic]").forEach((el) => el.remove());
+    message.textContent = "Demonstração recomeçada. Mexa no celular de novo.";
+    render(true);
+  });
+
+  const titles = { hoje: "Hoje", financas: "Finanças", habitos: "Hábitos", tarefas: "Tarefas" };
+  document.querySelectorAll("[data-dc-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const key = tab.dataset.dcTab;
+      document.querySelectorAll("[data-dc-tab]").forEach((item) => item.setAttribute("aria-selected", String(item === tab)));
+      document.querySelectorAll(".dc-panel").forEach((panel) => {
+        const active = panel.id === "dc-panel-" + key;
+        panel.classList.toggle("active", active);
+        panel.hidden = !active;
+      });
+      document.getElementById("dc-screen-title").textContent = titles[key];
+    });
+  });
+
+  document.querySelectorAll("#dc-task-list .dc-row").forEach((task) => {
+    task.addEventListener("click", () => {
+      const done = task.classList.toggle("done");
+      task.setAttribute("aria-pressed", String(done));
+      message.textContent = done ? "Tarefa marcada como feita." : "Tarefa reaberta.";
+    });
+  });
+
+  const rest = { x: 4, y: -8 };
+  let rot = { ...rest };
+  let velocity = 0;
+  let dragging = false;
+  let decided = false;
+  let startX = 0, startY = 0, startRot = { ...rest }, lastX = 0, lastTime = 0;
+  let motionFrame = 0;
+
+  const applyRotation = () => {
+    if (!stage || !phone) return;
+    stage.style.setProperty("--rx", rot.x.toFixed(2) + "deg");
+    stage.style.setProperty("--ry", rot.y.toFixed(2) + "deg");
+    stage.style.setProperty("--px", (rot.y / 22).toFixed(3));
+    stage.style.setProperty("--py", (rot.x / 14).toFixed(3));
+    stage.style.setProperty("--mx", (50 + rot.y * 1.7) + "%");
+    stage.style.setProperty("--my", (24 - rot.x * 1.4) + "%");
+  };
+  const settle = () => {
+    cancelAnimationFrame(motionFrame);
+    if (reduce) { rot = { ...rest }; applyRotation(); return; }
+    const step = () => {
+      rot.y += velocity;
+      velocity *= 0.92;
+      rot.x += (rest.x - rot.x) * 0.10;
+      rot.y += (rest.y - rot.y) * 0.075;
+      applyRotation();
+      if (Math.abs(velocity) > 0.02 || Math.abs(rot.y - rest.y) > 0.08 || Math.abs(rot.x - rest.x) > 0.08) {
+        motionFrame = requestAnimationFrame(step);
+      } else {
+        rot = { ...rest }; velocity = 0; applyRotation();
+      }
+    };
+    motionFrame = requestAnimationFrame(step);
+  };
+
+  if (wrap) {
+    wrap.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button")) return;
+      dragging = true; decided = false; velocity = 0;
+      startX = lastX = event.clientX; startY = event.clientY;
+      startRot = { ...rot }; lastTime = performance.now();
+      cancelAnimationFrame(motionFrame);
+    });
+    wrap.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (!decided) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { dragging = false; settle(); return; }
+        if (Math.abs(dx) < 7) return;
+        decided = true;
+        try { wrap.setPointerCapture(event.pointerId); } catch (e) {}
+      }
+      event.preventDefault();
+      rot.y = Math.max(-24, Math.min(24, startRot.y + dx * 0.16));
+      rot.x = Math.max(-10, Math.min(16, startRot.x - dy * 0.045));
+      const now = performance.now();
+      const dt = Math.max(8, now - lastTime);
+      velocity = ((event.clientX - lastX) / dt) * 1.35;
+      lastX = event.clientX; lastTime = now;
+      applyRotation();
+    });
+    const endDrag = () => { if (!dragging) return; dragging = false; settle(); };
+    wrap.addEventListener("pointerup", endDrag);
+    wrap.addEventListener("pointercancel", endDrag);
+    wrap.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        rot.y = Math.max(-24, Math.min(24, rot.y + (event.key === "ArrowRight" ? 6 : -6)));
+        applyRotation(); settle();
+      }
+      if (event.key === "Home") { event.preventDefault(); rot = { ...rest }; applyRotation(); }
+    });
+  }
+
+  applyRotation();
+  if (reduce) {
+    document.querySelectorAll(".hero h1 .word").forEach((word) => { word.style.opacity = "1"; word.style.transform = "none"; word.style.animation = "none"; });
+    render(false);
+  } else {
+    render(false);
+    displayedBalance = 0;
+    setText("[data-dc-balance]", fmt(0));
+    document.querySelectorAll("[data-dc-bar-in], [data-dc-bar-out]").forEach((el) => { el.style.width = "0"; });
+    document.querySelectorAll("[data-habit-index]").forEach((row) => row.classList.remove("done"));
+    window.setTimeout(() => animateBalance(state.balance), 260);
+    window.setTimeout(() => render(false), 520);
+    window.setTimeout(() => {
+      document.querySelectorAll("[data-habit-index]").forEach((row) => {
+        row.classList.toggle("done", Number(row.dataset.habitIndex) < state.habitsDone);
+      });
+    }, 980);
+  }
 
   const els = document.querySelectorAll(".reveal");
   if (!reduce && "IntersectionObserver" in window) {
     window.__revealOk = true;
-    document.documentElement.classList.add("js"); // só esconde pra animar quando há JS + movimento
+    document.documentElement.classList.add("js");
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
     }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
     els.forEach((el) => io.observe(el));
-    // Rede de segurança: nada fica invisível se o observer não disparar.
     setTimeout(() => els.forEach((el) => el.classList.add("in")), 3000);
   }
 })();
