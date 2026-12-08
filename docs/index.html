@@ -197,6 +197,22 @@
   .dc-kpi small { display: block; color: #68766E; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
   .dc-kpi b { display: block; margin-top: 3px; font: 800 19px/1.1 var(--display); }
   .dc-kpi.red b { color: #C94F42; } .dc-kpi.green b { color: #14745B; }
+  .dc-cal { margin-top: 11px; border: 1px solid #E4DECF; border-radius: 20px; background: #FFFDF8; padding: 13px 13px 10px;
+    transform: translate3d(calc(var(--px,0) * 3px), calc(var(--py,0) * 2px), 16px); }
+  .dc-cal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .dc-cal-head b { font: 800 14.5px/1.2 var(--display); text-transform: capitalize; }
+  .dc-cal-head span { color: #68766E; font-size: 11.5px; font-weight: 700; }
+  .dc-cal-week { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .dc-cal-day { position: relative; min-height: 44px; border: 0; border-radius: 13px; background: #F4F0E2; color: #40534A;
+    font: 800 13px/1 var(--body); cursor: pointer; transition: transform .16s ease, background-color .16s ease, color .16s ease; }
+  .dc-cal-day small { display: block; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8A968D; margin-bottom: 3px; }
+  .dc-cal-day:hover { transform: translateY(-2px); }
+  .dc-cal-day.today { background: #ffc531; color: #2A2208; }
+  .dc-cal-day.today small { color: #7A5B00; }
+  .dc-cal-day[aria-pressed="true"] { background: #0E4A3B; color: #fff; transform: scale(1.06); }
+  .dc-cal-day[aria-pressed="true"] small { color: #BFE3D2; }
+  .dc-cal-day .dot { position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: #E08A00; transform: translateX(-50%); }
+  .dc-cal-note { min-height: 20px; margin: 8px 2px 0; color: #40534A; font-size: 12.5px; font-weight: 700; }
   .dc-chart { margin-top: 11px; border: 1px solid #E4DECF; border-radius: 20px; background: #FFFDF8; padding: 15px;
     transform: translate3d(calc(var(--px,0) * 2px), calc(var(--py,0) * 2px), 12px); }
   .dc-chart-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
@@ -496,7 +512,11 @@
                     <div class="dc-kpi red"><small>Contas da semana</small><b class="tnum" data-dc-bills>R$ 455,00</b></div>
                     <div class="dc-kpi green"><small>Hábitos de hoje</small><b data-dc-habits>2 de 5</b></div>
                   </div>
-                  <div class="dc-list" data-dc-habit-list="hoje"></div>
+                  <div class="dc-cal" aria-label="Calendário da semana de exemplo">
+                    <div class="dc-cal-head"><b id="dc-cal-month">Calendário</b><span>toque num dia</span></div>
+                    <div class="dc-cal-week" id="dc-cal-week" role="group" aria-label="Dias desta semana"></div>
+                    <p class="dc-cal-note" id="dc-cal-note" aria-live="polite"></p>
+                  </div>
                   <div class="dc-chart" aria-label="Gráfico de exemplo de entradas e saídas">
                     <div class="dc-chart-head"><b>Entradas × saídas · <span data-dc-period-label>mês</span></b>
                       <span class="dc-period" role="group" aria-label="Período do gráfico">
@@ -958,6 +978,37 @@
     render(false);
   });
 
+  // Calendário da semana atual na abertura: dia tocável mostra o vencimento de exemplo.
+  (() => {
+    const weekEl = document.getElementById("dc-cal-week");
+    const noteEl = document.getElementById("dc-cal-note");
+    const monthEl = document.getElementById("dc-cal-month");
+    if (!weekEl || !noteEl) return;
+    const now = new Date();
+    const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    if (monthEl) monthEl.textContent = now.toLocaleDateString("pt-BR", { month: "long" });
+    const labels = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+    const due = { 2: "Conta de luz vence · R$ 186,00 (exemplo)", 4: "Internet vence · R$ 119,00 (exemplo)" };
+    const todayIdx = (now.getDay() + 6) % 7;
+    const select = (i, btn) => {
+      weekEl.querySelectorAll(".dc-cal-day").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      const d = new Date(monday); d.setDate(monday.getDate() + i);
+      noteEl.textContent = due[i] ?? (i === todayIdx ? "Hoje: nada vence. Dia em ordem." : "Dia " + d.getDate() + ": nada vence (exemplo).");
+    };
+    labels.forEach((label, i) => {
+      const d = new Date(monday); d.setDate(monday.getDate() + i);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dc-cal-day" + (i === todayIdx ? " today" : "");
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Dia " + d.getDate() + (i === todayIdx ? ", hoje" : "") + (due[i] ? ", com vencimento de exemplo" : ""));
+      btn.innerHTML = "<small>" + label + "</small>" + d.getDate() + (due[i] ? '<span class="dot" aria-hidden="true"></span>' : "");
+      btn.addEventListener("click", () => select(i, btn));
+      weekEl.appendChild(btn);
+      if (i === todayIdx) select(i, btn);
+    });
+  })();
+
   const titles = { hoje: "Hoje no Dá Conta", financas: "Finanças", habitos: "Hábitos", tarefas: "Tarefas" };
   document.querySelectorAll("[data-dc-tab]").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1000,7 +1051,9 @@
     stage.style.setProperty("--mx", (50 + rot.y * 1.7) + "%");
     stage.style.setProperty("--my", (24 - rot.x * 1.4) + "%");
   };
+  let settling = false;
   const settle = () => {
+    settling = true;
     cancelAnimationFrame(motionFrame);
     if (reduce) { rot = { ...rest }; applyRotation(); return; }
     const step = () => {
@@ -1012,7 +1065,7 @@
       if (Math.abs(velocity) > 0.02 || Math.abs(rot.y - rest.y) > 0.08 || Math.abs(rot.x - rest.x) > 0.08) {
         motionFrame = requestAnimationFrame(step);
       } else {
-        rot = { ...rest }; velocity = 0; applyRotation();
+        rot = { ...rest }; velocity = 0; settling = false; applyRotation();
       }
     };
     motionFrame = requestAnimationFrame(step);
@@ -1059,6 +1112,18 @@
   }
 
   applyRotation();
+  if (!reduce && wrap) {
+    let idleFrame = 0;
+    const idle = (t) => {
+      if (!dragging && !settling && document.visibilityState === "visible") {
+        rot.y = rest.y + Math.sin(t / 1600) * 2.6;
+        rot.x = rest.x + Math.cos(t / 2100) * 1.1;
+        applyRotation();
+      }
+      idleFrame = requestAnimationFrame(idle);
+    };
+    idleFrame = requestAnimationFrame(idle);
+  }
   drawBars(false);
   if (reduce) {
     document.querySelectorAll(".hero h1 .word").forEach((word) => { word.style.opacity = "1"; word.style.transform = "none"; word.style.animation = "none"; });
