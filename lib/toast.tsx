@@ -47,7 +47,8 @@ export function ToastHost({ bottom }: { bottom: number }) {
       {/* Aviso sem botão não pode bloquear toques no que está embaixo; com botão, fica tocável. */}
       <View pointerEvents={action ? "auto" : "none"} style={{ width: "100%", alignItems: "center" }}>
         <SlideIn key={state.id} style={box}>
-          <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={row}>
+          {/* role alert = anúncio assertivo no leitor de tela; liveRegion alinhado a ele. */}
+          <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={row}>
             <MaterialCommunityIcons name={state.icon} size={18} color="#FFFFFF" />
             <Text style={text}>{state.message}</Text>
           </View>
@@ -62,5 +63,5 @@ const wrap = { position: "absolute" as const, left: 20, right: 20, alignItems: "
 const row = { flex: 1, flexDirection: "row" as const, alignItems: "center" as const, gap: 9 };
 const box = { width: "100%" as const, maxWidth: 520, paddingHorizontal: 15, paddingVertical: 13, borderRadius: 15, backgroundColor: C.ink, flexDirection: "row" as const, alignItems: "center" as const, gap: 9, zIndex: 50, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 };
 const text = { flex: 1, color: "#FFFFFF", fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
-const actionBtn = { minHeight: 36, justifyContent: "center" as const, paddingHorizontal: 10, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.14)" };
+const actionBtn = { minHeight: 44, justifyContent: "center" as const, paddingHorizontal: 10, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.14)" };
 const actionText = { color: "#A7E3CE", fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };

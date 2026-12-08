@@ -18,14 +18,17 @@ body {
   color: #17203a;
 }
 
+/* Foco de teclado bem visível: contorno sólido (não translúcido) em volta do elemento.
+   No modo escuro (filtro de inversão no body) ele vira um azul claro sobre o fundo escuro. */
 :focus-visible {
-  outline: 3px solid rgba(49, 87, 213, 0.4);
-  outline-offset: 3px;
+  outline: 3px solid #2747b4;
+  outline-offset: 2px;
 }
 
-input,
-textarea,
-select {
+/* Só esconde o contorno padrão quando NÃO é foco visível (clique/toque). */
+input:not(:focus-visible),
+textarea:not(:focus-visible),
+select:not(:focus-visible) {
   outline: none;
 }
 

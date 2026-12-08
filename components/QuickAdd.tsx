@@ -6,6 +6,7 @@ import { ACCOUNTS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, accountLabel, useAppDa
 import { C, SANS } from "@/lib/design";
 import { createId, localDateKey, money, parseAmount } from "@/lib/format";
 import { parsePhrase } from "@/lib/finance-extra";
+import { trackFunnel } from "@/lib/analytics";
 
 function makeTransaction(kind: TransactionKind, amount: number, category: string, merchant: string, account: AccountId, date = localDateKey()): Transaction {
   return { id: createId(), kind, amount, merchant: merchant || category, category, date, dueDate: "", paid: true, priority: "medium", notes: "", receiptUri: "", scope: "personal", account, createdAt: new Date().toISOString() };
@@ -18,6 +19,7 @@ export function PhraseCapture({ onSaved }: { onSaved: (message: string) => void 
   const parsed = useMemo(() => parsePhrase(text), [text]);
   const save = () => {
     if (!parsed) return;
+    if (data.transactions.length === 0 && data.tasks.length === 0) trackFunnel("primeiro_registro");
     updateData((c) => ({ ...c, transactions: [makeTransaction(parsed.kind, parsed.amount, parsed.category, parsed.merchant, parsed.account, parsed.date), ...c.transactions] }));
     onSaved(`${parsed.kind === "expense" ? "Despesa" : "Receita"} de ${money(parsed.amount, data.currency)} salva em ${parsed.category}.`);
     setText("");
@@ -46,6 +48,7 @@ export function QuickAddModal({ visible, onClose, onSaved }: { visible: boolean;
   const save = () => {
     const value = parseAmount(amount);
     if (!Number.isFinite(value) || value <= 0) { setError("Informe o valor."); return; }
+    if (data.transactions.length === 0 && data.tasks.length === 0) trackFunnel("primeiro_registro");
     updateData((c) => ({ ...c, transactions: [makeTransaction(kind, value, category, category, account), ...c.transactions] }));
     onSaved(`${kind === "expense" ? "Despesa" : "Receita"} de ${money(value, data.currency)} salva.`);
     setAmount(""); setError(""); onClose();

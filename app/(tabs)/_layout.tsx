@@ -66,7 +66,11 @@ export default function TabLayout() {
   }, [data, loading]);
   if (loading) return <LoadingState />;
   if (!storageReady) return <StorageRecoveryScreen message={storageError} onRetry={retryStorage} onRecover={recoverStorage} />;
-  if (!data.onboarded) return <Redirect href="/onboarding" />;
+  // Quem ainda não fez o onboarding pode abrir Configurações (conta) e Ajuda direto,
+  // sem cair no onboarding: o link "Entrar / Criar conta" leva à conta em /settings.
+  // O pathname do expo-router é o caminho da rota (sem query); a barra final é opcional.
+  const openWithoutOnboarding = /(^|\/)(settings|support)\/?$/.test(pathname ?? "");
+  if (!data.onboarded && !openWithoutOnboarding) return <Redirect href="/onboarding" />;
 
   const inMore = MORE_PATHS.some((p) => isActive(p, pathname));
   // Ícone da barra de baixo: a aba ativa ganha um traço na cor do pilar em cima do ícone (como a orelha de uma aba).

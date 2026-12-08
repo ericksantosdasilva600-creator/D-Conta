@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAppData, type Habit, type UserProfile } from "@/lib/app-data";
@@ -10,6 +10,7 @@ import { AccountCard } from "@/components/AccountCard";
 import { AGE_RANGES, BR_STATES, COUNTRIES, GENDERS, GOALS, INTERESTS, OCCUPATIONS, SOURCES } from "@/lib/brand";
 import { useSupabaseSync } from "@/lib/supabase-sync";
 import { privacyUrl } from "@/lib/site";
+import { trackFunnel } from "@/lib/analytics";
 
 type Icon = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 const FOCUS: { id: string; label: string; icon: Icon }[] = [
@@ -38,6 +39,9 @@ export default function OnboardingScreen() {
   const [moreAboutMe, setMoreAboutMe] = useState(false);
   const [allInterests, setAllInterests] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
+  const [accountMode, setAccountMode] = useState<"Entrar" | "Criar conta">("Criar conta");
+  const { width } = useWindowDimensions();
+  const desktop = Platform.OS === "web" && width >= 1024;
   const set = (c: Partial<UserProfile>) => setP((x) => ({ ...x, ...c }));
   const toggle = (list: string[], id: string) => list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
@@ -45,26 +49,39 @@ export default function OnboardingScreen() {
     const created: Habit[] = SUGGESTED.filter((h) => habits.includes(h.id)).map((h) => ({ id: createId(), name: h.name, weekdays: h.weekdays, reminderTime: h.time, priority: "medium", archived: false, goalLabel: "" }));
     const currency = COUNTRIES.find((c) => c.name === p.country)?.currency;
     updateData((current) => ({ ...current, onboarded: true, focus, profile: { ...p, name: p.name.trim() }, habits: [...current.habits, ...created], ...(currency ? { currency } : {}) }));
+    trackFunnel("onboarding_concluido");
     router.replace(focus.length === 1 && focus[0] === "money" ? "/finance" : "/");
   };
   const openPrivacy = () => { if (Platform.OS === "web" && typeof window !== "undefined") window.open(privacyUrl(), "_blank", "noopener"); };
 
-  if (step === 1) return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.paper }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
-      <View style={content}>
-        <View style={{ alignItems: "flex-start", gap: 22 }}>
-          <BrandMark size={54} />
-          <View style={{ gap: 10 }}>
-            <Text style={eyebrow}>DÁ CONTA · SEU DIA EM ORDEM</Text>
-            <Text accessibilityRole="header" style={headline}>Você dá conta.{"\n"}A gente organiza.</Text>
-            <Text style={subhead}>Dinheiro, hábitos, estudos e tarefas em um só lugar. Três passos rápidos, sem cadastro obrigatório, e o Dá Conta fica com a sua cara.</Text>
-            <View style={badgeRow}>
-              <Badge icon="gift-outline" text="100% grátis" />
-              <Badge icon="cancel" text="Sem anúncios" />
-              <Badge icon="cellphone-lock" text="Funciona sem conta" />
-            </View>
+  if (step === 1) {
+    // Ações logo depois do título/subtítulo/badges: começar sem conta ou entrar,
+    // sem precisar rolar pelas features. No desktop, título+ações à esquerda e
+    // features/como funciona à direita; no celular, uma coluna na mesma ordem.
+    const hero = (
+      <View style={{ alignItems: "flex-start", gap: 22 }}>
+        <BrandMark size={54} />
+        <View style={{ gap: 10, alignSelf: "stretch" }}>
+          <Text style={eyebrow}>DÁ CONTA · SEU DIA EM ORDEM</Text>
+          <Text accessibilityRole="header" style={[headline, desktop ? { fontSize: 48, lineHeight: 53 } : null]}>Você dá conta.{"\n"}A gente organiza.</Text>
+          <Text style={subhead}>Dinheiro, hábitos, estudos e tarefas em um só lugar. Três passos rápidos, sem cadastro obrigatório, e o Dá Conta fica com a sua cara.</Text>
+          <View style={badgeRow}>
+            <Badge icon="gift-outline" text="100% grátis" />
+            <Badge icon="cancel" text="Sem anúncios" />
+            <Badge icon="cellphone-lock" text="Funciona sem conta" />
           </View>
         </View>
+        <View style={{ gap: 12, alignSelf: "stretch" }}>
+          <StorageBanner />
+          <PrimaryButton title={loading ? "Preparando…" : "Começar sem conta"} onPress={() => setStep(2)} disabled={loading} icon="arrow-right" />
+          <Pressable onPress={() => { setAccountMode("Entrar"); setShowAccount(true); setStep(TOTAL); }} accessibilityRole="button" style={secondaryBtn}><Text style={secondaryText}>Já tenho conta · Entrar</Text></Pressable>
+          <Text style={footnote}>Leva menos de 1 minuto. Tudo pode ser mudado depois.</Text>
+          {Platform.OS === "web" ? <Pressable onPress={openPrivacy} accessibilityRole="link" style={privacyLink}><Text style={[footnote, { textDecorationLine: "underline" }]}>Privacidade e termos de uso</Text></Pressable> : null}
+        </View>
+      </View>
+    );
+    const details = (
+      <View style={{ gap: 24 }}>
         <View style={{ gap: 13 }}>
           <Feature icon="wallet-outline" title="Finanças" detail="Contas fixas, cartão, metas e plano para sair das dívidas." />
           <Feature icon="heart-pulse" title="Hábitos & Saúde" detail="Rotinas, água, treino, leitura e estudo." />
@@ -77,16 +94,21 @@ export default function OnboardingScreen() {
           <HowStep n="2" text={'Anote um gasto ("gastei 45 no mercado"), marque um hábito ou crie uma tarefa.'} />
           <HowStep n="3" text="O Dá Conta mostra seu dia, avisa das contas e acompanha seu progresso." />
         </View>
-        <View style={{ gap: 12 }}>
-          <StorageBanner />
-          <PrimaryButton title={loading ? "Preparando…" : "Começar grátis"} onPress={() => setStep(2)} disabled={loading} icon="arrow-right" />
-          <Pressable onPress={() => { setShowAccount(true); setStep(TOTAL); }} accessibilityRole="button" style={secondaryBtn}><Text style={secondaryText}>Já tenho conta · Entrar</Text></Pressable>
-          <Text style={footnote}>Leva menos de 1 minuto. Tudo pode ser mudado depois.</Text>
-          {Platform.OS === "web" ? <Pressable onPress={openPrivacy} accessibilityRole="link"><Text style={[footnote, { textDecorationLine: "underline" }]}>Privacidade e termos de uso</Text></Pressable> : null}
-        </View>
       </View>
-    </ScrollView>
-  );
+    );
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: C.paper }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
+        {desktop ? (
+          <View style={contentDesktop}>
+            <View style={{ flex: 1.05, minWidth: 0 }}>{hero}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{details}</View>
+          </View>
+        ) : (
+          <View style={content}>{hero}{details}</View>
+        )}
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.paper }} contentContainerStyle={{ alignItems: "center" }} keyboardShouldPersistTaps="handled">
@@ -94,7 +116,7 @@ export default function OnboardingScreen() {
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={eyebrow}>PASSO {step - 1} DE {TOTAL - 1}</Text>
-            {step < TOTAL ? <Pressable onPress={() => setStep(step + 1)} accessibilityRole="button" hitSlop={10}><Text style={skip}>Pular</Text></Pressable> : null}
+            {step < TOTAL ? <Pressable onPress={() => setStep(step + 1)} accessibilityRole="button" hitSlop={10} style={skipBtn}><Text style={skip}>Pular</Text></Pressable> : null}
           </View>
           <View style={track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: TOTAL - 1, now: step - 1 }}><View style={[trackFill, { width: `${((step - 1) / (TOTAL - 1)) * 100}%` }]} /></View>
         </View>
@@ -135,8 +157,8 @@ export default function OnboardingScreen() {
         {step === 4 ? <>
           <Title title="Tudo pronto!" sub="O Dá Conta funciona sem conta: seus dados ficam neste aparelho. Para usar no celular e no notebook, ou não perder nada ao trocar de aparelho, crie uma conta grátis — agora ou depois, em Configurações." />
           {cloud.session ? <View style={[habitRow, choiceOn]}><MaterialCommunityIcons name="check-circle" size={22} color={C.green} /><Text style={[featureTitle, { flex: 1 }]}>Conta conectada: {cloud.email}</Text></View>
-            : showAccount ? <AccountCard initialMode="Criar conta" />
-            : <PrimaryButton title="Criar conta grátis ou entrar" tone="light" icon="account-plus-outline" onPress={() => setShowAccount(true)} />}
+            : showAccount ? <AccountCard initialMode={accountMode} />
+            : <PrimaryButton title="Criar conta grátis ou entrar" tone="light" icon="account-plus-outline" onPress={() => { setAccountMode("Criar conta"); setShowAccount(true); }} />}
           <Group label="Pergunta rápida: como conheceu o Dá Conta? (opcional)">
             <Chips values={SOURCES} selected={p.source} onSelect={(v) => set({ source: v })} />
           </Group>
@@ -145,7 +167,7 @@ export default function OnboardingScreen() {
         <View style={{ gap: 9 }}>
           {step < TOTAL ? <PrimaryButton title="Continuar" icon="arrow-right" onPress={() => setStep(step + 1)} />
             : <PrimaryButton title={cloud.session ? "Começar a usar" : "Começar a usar sem conta"} icon={cloud.session ? "check" : "arrow-right"} onPress={finish} disabled={loading} />}
-          <Pressable onPress={() => setStep(step - 1)} accessibilityRole="button"><Text style={[footnote, { color: C.green, fontWeight: "700" }]}>Voltar</Text></Pressable>
+          <Pressable onPress={() => setStep(step - 1)} accessibilityRole="button" hitSlop={8} style={backBtn}><Text style={[footnote, { color: C.green, fontWeight: "700" }]}>Voltar</Text></Pressable>
         </View>
       </View>
     </ScrollView>
@@ -172,6 +194,11 @@ function HowStep({ n, text }: { n: string; text: string }) {
 }
 
 const content = { width: "100%" as const, maxWidth: 560, paddingHorizontal: 22, paddingVertical: 30, flex: 1, justifyContent: "space-between" as const, gap: 24 };
+// Desktop (web >= 1024): composição larga em duas colunas, sem estourar a largura.
+const contentDesktop = { width: "100%" as const, maxWidth: 980, paddingHorizontal: 32, paddingVertical: 40, flexDirection: "row" as const, alignItems: "center" as const, gap: 48 };
+const privacyLink = { minHeight: 44, alignItems: "center" as const, justifyContent: "center" as const, paddingHorizontal: 12 };
+const skipBtn = { minHeight: 44, minWidth: 64, alignItems: "flex-end" as const, justifyContent: "center" as const, paddingHorizontal: 8, marginRight: -8 };
+const backBtn = { minHeight: 44, alignItems: "center" as const, justifyContent: "center" as const, paddingHorizontal: 16 };
 const eyebrow = { color: C.green, fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 1.4 };
 const skip = { color: C.muted, fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
 const headline = { color: C.ink, fontFamily: SANS, fontSize: 40, lineHeight: 45, fontWeight: "800" as const, letterSpacing: -1.25 };
@@ -184,7 +211,7 @@ const footnote = { color: C.muted, fontFamily: SANS, fontSize: 12, textAlign: "c
 const track = { height: 6, borderRadius: 3, backgroundColor: C.line, overflow: "hidden" as const };
 const trackFill = { height: 6, borderRadius: 3, backgroundColor: C.green };
 const bigChoice = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 17, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface };
-const chip = { paddingHorizontal: 14, paddingVertical: 11, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface };
+const chip = { paddingHorizontal: 14, paddingVertical: 11, minHeight: 44, justifyContent: "center" as const, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface };
 const chipText = { color: C.ink, fontFamily: SANS, fontSize: 13, fontWeight: "600" as const };
 const choiceOn = { borderColor: C.green, backgroundColor: C.greenSoft };
 const habitRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, padding: 15, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line };

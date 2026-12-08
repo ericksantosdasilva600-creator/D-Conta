@@ -46,8 +46,9 @@ export function AssistantSearch({ visible, onClose }: { visible: boolean; onClos
       <View style={searchBox}>
         <MaterialCommunityIcons name="magnify" size={21} color={C.green} />
         <TextInput autoFocus value={query} onChangeText={setQuery} onSubmitEditing={() => void ask(query)} maxLength={MAX_QUESTION} placeholder="Busque ou pergunte" placeholderTextColor={C.muted} accessibilityLabel="Buscar no Dá Conta ou perguntar ao assistente" returnKeyType="send" blurOnSubmit={false} style={input} />
-        {trimmed ? <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar" hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
+        {trimmed ? <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Limpar busca" hitSlop={10} style={clearBtn}><MaterialCommunityIcons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
       </View>
+      <Text style={note}>A busca e os resumos são locais, neste aparelho. Se a pergunta não for resolvida localmente, o texto desta conversa é enviado via Supabase à Anthropic para gerar a resposta. Seus registros de finanças, tarefas, anotações e hábitos não são enviados. Não escreva dados pessoais nas perguntas. A IA pode errar.</Text>
 
       {chat.length ? <View style={{ gap: 8 }} accessibilityLiveRegion="polite">
         {chat.slice(-6).map((m, i) => <View key={i} style={m.role === "user" ? userBubble : botBubble}><Text selectable style={m.role === "user" ? userText : botText}>{m.content}</Text></View>)}
@@ -61,8 +62,6 @@ export function AssistantSearch({ visible, onClose }: { visible: boolean; onClos
         <Text style={label}>Experimente</Text>
         {SUGGESTIONS.map((s) => <Row key={s} icon="creation-outline" title={s} onPress={() => void ask(s)} />)}
       </View> : null}
-
-      <Text style={note}>A busca e os resumos ficam no seu aparelho. Só as dúvidas que o Dá Conta não resolve sozinho vão para a IA, sem seus dados. Não escreva informações pessoais nas perguntas. A IA pode errar.</Text>
     </AppModal>
   );
 }
@@ -78,7 +77,9 @@ function Row({ icon, title, detail, onPress }: { icon: Icon; title: string; deta
 }
 
 const searchBox = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 13, minHeight: 48, backgroundColor: C.surface };
-const input = { flex: 1, minWidth: 0, color: C.ink, fontFamily: SANS, fontSize: 15, paddingVertical: 11, outlineStyle: "none" } as object;
+// Sem outlineStyle "none": o foco visível do global.css (:focus-visible) precisa aparecer na caixa.
+const input = { flex: 1, minWidth: 0, color: C.ink, fontFamily: SANS, fontSize: 15, paddingVertical: 11 };
+const clearBtn = { width: 40, height: 40, marginRight: -7, alignItems: "center" as const, justifyContent: "center" as const };
 const row = { flexDirection: "row" as const, alignItems: "center" as const, gap: 11, paddingVertical: 10, paddingHorizontal: 11, borderRadius: 12, backgroundColor: C.paper, minHeight: 46 };
 const rowTitle = { color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "600" as const };
 const rowDetail = { color: C.muted, fontFamily: SANS, fontSize: 12, marginTop: 1 };

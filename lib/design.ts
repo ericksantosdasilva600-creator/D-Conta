@@ -9,7 +9,10 @@ const BASE = {
   surfaceRaised: "#FFFFFF",
   ink: "#17203A",
   inkSoft: "#2A3350",
-  muted: "#5F6B84", // contraste AA sobre as superfícies claras
+  // Contraste AA (WCAG): claro 5,00:1 no paper / 5,35:1 na surface / 4,61:1 no greenSoft.
+  // Modo escuro web é inversão (invert 0.92 + hue-rotate 180 em lib/web-effects.ts):
+  // muted vira #8892A7 sobre paper #1A1B1E (5,51:1) e surface #141414 (5,89:1) — acima de 4,5:1, sem ajuste.
+  muted: "#5F6B84",
   green: "#3157D5",
   greenDark: "#2747B4",
   greenDeep: "#0E1B4D",

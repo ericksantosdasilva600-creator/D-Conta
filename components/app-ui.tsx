@@ -42,8 +42,8 @@ export function Header({ eyebrow, title, subtitle, right }: { eyebrow?: string; 
 
 export function BrandMark({ size = 38 }: { size?: number }) {
   return (
-    <View accessibilityLabel="Dá Conta" style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.34 }]}>
-      <Image source={require("../assets/images/brand-mark.png")} style={{ width: size, height: size, borderRadius: size * 0.34 }} resizeMode="contain" accessibilityLabel="Símbolo Dá Conta: quatro pilares ligados" />
+    <View accessibilityRole="image" accessibilityLabel="Símbolo Dá Conta: quatro pilares ligados" style={[styles.brandMark, { width: size, height: size, borderRadius: size * 0.34 }]}>
+      <Image source={require("../assets/images/brand-mark.png")} style={{ width: size, height: size, borderRadius: size * 0.34 }} resizeMode="contain" accessible={false} />
     </View>
   );
 }
@@ -52,7 +52,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   return (
     <View style={styles.sectionTitleRow}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
-      {action && onAction ? <Pressable onPress={onAction} accessibilityRole="button" style={styles.smallLink}><Text style={styles.smallLinkText}>{action}</Text></Pressable> : null}
+      {action && onAction ? <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8} style={styles.smallLink}><Text style={styles.smallLinkText}>{action}</Text></Pressable> : null}
     </View>
   );
 }
@@ -64,7 +64,7 @@ export function PrimaryButton({ title, onPress, icon, disabled = false, tone = "
   const backgroundColor = tone === "green" ? C.green : tone === "ink" ? C.ink : tone === "sun" ? C.sun : C.surface;
   const color = tone === "light" ? C.greenDark : tone === "sun" ? C.ink : "#FFFFFF";
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.primaryButton, PRESS_TRANSITION, { backgroundColor, borderColor: tone === "light" ? C.line : backgroundColor, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed && !disabled ? 0.955 : 1 }, { translateY: pressed && !disabled ? 2 : 0 }] }]}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.primaryButton, PRESS_TRANSITION, { backgroundColor, borderColor: tone === "light" ? C.line : backgroundColor, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed && !disabled ? 0.955 : 1 }, { translateY: pressed && !disabled ? 2 : 0 }] }]}>
       {icon ? <MaterialCommunityIcons name={icon} size={19} color={color} /> : null}
       <Text style={[styles.primaryButtonText, { color }]}>{title}</Text>
     </Pressable>
@@ -169,7 +169,7 @@ export function StorageBanner() {
 }
 
 export function LoadingState({ label = "Preparando seus dados…" }: { label?: string }) {
-  return <View style={styles.loading}><ActivityIndicator size="small" color={C.green} /><Text style={styles.subtitle}>{label}</Text></View>;
+  return <View style={styles.loading} accessibilityLiveRegion="polite"><ActivityIndicator size="small" color={C.green} /><Text style={styles.subtitle}>{label}</Text></View>;
 }
 
 export function EmptyState({ icon, title, description, action }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; description: string; action?: React.ReactNode }) {
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   brandMark: { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center", shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   sectionTitle: { color: C.ink, fontFamily: SANS, fontWeight: "800", fontSize: 19, letterSpacing: -0.45 },
-  smallLink: { paddingVertical: 5, paddingHorizontal: 3 },
+  smallLink: { minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8, marginRight: -8 },
   smallLinkText: { color: C.green, fontFamily: SANS, fontWeight: "800", fontSize: 13 },
   primaryButton: { minHeight: 56, borderRadius: 18, borderWidth: 1, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, shadowColor: C.shadow, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3 },
   primaryButtonText: { fontFamily: SANS, fontSize: 15, fontWeight: "800", letterSpacing: -0.15 },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   tagText: { fontFamily: SANS, fontSize: 11, fontWeight: "700" },
   choiceRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  choiceChip: { paddingHorizontal: 14, minHeight: 42, borderRadius: 999, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: C.surface },
+  choiceChip: { paddingHorizontal: 14, minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: C.surface },
   choiceChipSelected: { backgroundColor: C.greenSoft, borderColor: C.green, shadowColor: C.shadow, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   choiceText: { fontFamily: SANS, color: C.muted, fontSize: 13, fontWeight: "700" },
   choiceTextSelected: { color: C.greenDark, fontWeight: "700" },
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   storageBanner: { flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: C.dangerSoft, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14 },
   storageTitle: { color: C.danger, fontFamily: SANS, fontSize: 13, fontWeight: "800" },
   storageText: { color: C.ink, fontFamily: SANS, fontSize: 12, lineHeight: 17 },
-  retryButton: { paddingHorizontal: 12, paddingVertical: 9, backgroundColor: "#FFFFFF", borderRadius: 12 },
+  retryButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10, backgroundColor: "#FFFFFF", borderRadius: 12 },
   retryText: { color: C.danger, fontFamily: SANS, fontSize: 12, fontWeight: "800" },
   loading: { minHeight: 190, alignItems: "center", justifyContent: "center", gap: 12 },
   emptyState: { alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 30, gap: 10 },

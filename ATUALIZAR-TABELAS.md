@@ -35,3 +35,37 @@ deixe as tabelas do ano anterior (as páginas já dizem que é uma estimativa) e
 
 Páginas acompanhadas pelo teste `tests/tabelas.test.ts` (lista em `scripts/check-tabelas.mjs`):
 se `ANO_TABELAS` mudar e alguma delas não citar o ano novo, o teste falha.
+
+## Atualização 2027 (checklist)
+
+Datas esperadas, na ordem em que costumam sair. Só troque número com o ato oficial publicado;
+se não saiu, mantenha 2026 e tente de novo depois.
+
+- [ ] **Salário mínimo** — decreto no Diário Oficial, últimos dias de dezembro de 2026.
+  Afeta o DAS do MEI e a primeira faixa do INSS.
+- [ ] **DAS do MEI** — Receita Federal e Portal do Empreendedor, primeiros dias de janeiro de
+  2027: confirmar os 5% do novo salário mínimo, ICMS/ISS e se o limite de faturamento mudou.
+- [ ] **Faixas e teto do INSS** — Portaria Interministerial MPS/MF, primeira quinzena de
+  janeiro de 2027. Anotar número e data da portaria no comentário do `calc.js`.
+- [ ] **IRRF** — conferir em janeiro de 2027 na Receita Federal (gov.br/receitafederal ›
+  Tabelas): tabela mensal, dependente, desconto simplificado e a redução da Lei 15.270/2025.
+  Só muda se sair lei nova.
+- [ ] **Reforma tributária (CBS/IBS)** — em 2027 a CBS passa a ser cobrada e PIS/Cofins acabam
+  (Lei Complementar 214/2025). Conferir se saíram as alíquotas de referência (cálculo do TCU e
+  resolução do Senado); se saírem, trocar o cenário "sistema completo" da calculadora de
+  reforma, que hoje é simulação. Se não saírem, manter a simulação dizendo isso.
+- [ ] Rodar `pnpm tabelas` e seguir o passo a passo acima: `calc.js` (`ANO_TABELAS`, `INSS`,
+  `IR`, `DEPENDENTE`, `SIMPLIFICADO`, redução, `MEI`), valores esperados refeitos à mão em
+  `tests/calculadoras.test.ts`, textos/FAQ/JSON-LD das páginas e o bloco "Fonte e hipóteses"
+  de cada calculadora (fonte nova e data da última verificação).
+- [ ] Atualizar `<lastmod>` no `site-static/sitemap.xml`, subir a versão do cache em
+  `site-static/sw.js` e trocar o ano no `CLAUDE.md`.
+- [ ] `pnpm check`, `pnpm test`, build do site, conferir as páginas e commit com `docs/` inteiro.
+
+### Pendência: domínio próprio
+
+`daconta.app.br` ainda não foi comprado — não comprar sem aprovação. Quando o domínio trocar,
+atualizar tudo que hoje aponta para o endereço do GitHub Pages: `canonical` e OG
+(`og:url`/`og:image`) de todas as páginas, JSON-LD, `site-static/sitemap.xml`, os links
+absolutos de compartilhamento das calculadoras, as rotas/base do build e a checagem de host em
+`site-static/conta.js` (sem isso a contagem anônima de visitas para de contar no domínio novo).
