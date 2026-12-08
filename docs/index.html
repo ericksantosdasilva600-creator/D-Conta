@@ -310,6 +310,19 @@
   .novo-list span { color: var(--muted); }
   .novo-list a { color: var(--green); font-weight: 700; }
 
+  /* Vídeo de apresentação: player vertical ao lado do texto. */
+  .video-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(36px,6vw,72px); align-items: center; }
+  .video-copy p { color: var(--muted); font-size: 18px; max-width: 46ch; }
+  .video-points { list-style: none; padding: 0; margin: 26px 0 32px; display: grid; gap: 14px; }
+  .video-points li { display: flex; gap: 12px; align-items: flex-start; }
+  .video-points .ck { width: 30px; height: 30px; border-radius: 9px; background: var(--mint); color: var(--forest); display: grid; place-items: center; flex: none; }
+  .video-frame { width: min(100%, 380px); justify-self: center; padding: 10px; border-radius: 38px;
+    background: linear-gradient(155deg, var(--forest), var(--forest-2)); box-shadow: var(--shadow-lg); }
+  .video-frame video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover;
+    border-radius: 29px; background: #071f18; }
+  @media (max-width: 920px) { .video-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .video-frame { max-width: 330px; } }
+
   .reveal { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -526,6 +539,28 @@
 </section>
 
 <main>
+<section id="video">
+  <div class="wrap video-grid">
+    <div class="video-copy reveal">
+      <div class="kicker">Veja funcionando</div>
+      <h2>Veja o Dá Conta em 39 segundos</h2>
+      <p>Conta vencendo, gasto esquecido, hábito largado: veja como o Dá Conta junta dinheiro, contas, hábitos e tarefas num lugar só.</p>
+      <ul class="video-points">
+        <li><span class="ck" aria-hidden="true">✓</span><span>Você escreve do jeito que fala, como “gastei 45 no mercado”.</span></li>
+        <li><span class="ck" aria-hidden="true">✓</span><span>O saldo, as contas da semana e os hábitos aparecem na tela Hoje.</span></li>
+        <li><span class="ck" aria-hidden="true">✓</span><span>Grátis, sem anúncios e sem cadastro para começar.</span></li>
+      </ul>
+      <a class="btn btn-sun" href="./app/">Abrir o Dá Conta</a>
+    </div>
+    <div class="video-frame reveal">
+      <video controls preload="metadata" playsinline poster="./video/da-conta-em-39-segundos-capa.jpg" aria-label="Vídeo de apresentação do Dá Conta, com narração em português">
+        <source src="./video/da-conta-em-39-segundos.mp4" type="video/mp4">
+        Seu navegador não reproduz vídeo. <a href="./video/da-conta-em-39-segundos.mp4">Baixar o vídeo do Dá Conta</a>.
+      </video>
+    </div>
+  </div>
+</section>
+
 <section id="recursos">
   <div class="wrap">
     <div class="sec-head reveal">
