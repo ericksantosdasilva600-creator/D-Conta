@@ -19,6 +19,7 @@ import { AccountCard } from "@/components/AccountCard";
 import { DateFormatPicker } from "@/components/DateFormatPicker";
 import { addDemoData, hasDemoData, removeDemoData } from "@/lib/demo-data";
 import { normalizeStoredData } from "@/lib/app-data";
+import { isClickSoundEnabled, playClick, setClickSoundEnabled } from "@/lib/click-sound";
 
 type CategoryDraft = { kind: TransactionKind; name: string } | null;
 
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   const auth = useAuthContext();
   const sync = useCloudSync();
   const [permission, setPermission] = useState<boolean | null>(null);
+  const [clickSound, setClickSound] = useState(() => isClickSoundEnabled());
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft>(null);
   const [categoryValue, setCategoryValue] = useState("");
@@ -202,6 +204,7 @@ export default function SettingsScreen() {
           <View style={row}><View style={iconBox}><MaterialCommunityIcons name="eye-outline" size={20} color={C.green} /></View><View style={textColumn}><Text style={rowTitle}>Ajustes do aparelho</Text><Text style={rowSub}>O app respeita a escala do texto e os leitores de tela do celular.</Text></View></View>
           <SettingToggle title="Seguir o modo escuro do aparelho" description="Liga e desliga sozinho, junto com o celular ou o computador." value={data.themeMode === "auto"} onChange={(value) => updateData((current) => ({ ...current, themeMode: value ? "auto" : current.darkMode ? "dark" : "light" }))} />
           {data.themeMode !== "auto" ? <SettingToggle title="Modo escuro" description="Cores escuras para usar à noite, depois da aula ou do trabalho." value={data.themeMode === "dark"} onChange={(value) => updateData((current) => ({ ...current, darkMode: value, themeMode: value ? "dark" : "light" }))} /> : null}
+          <SettingToggle title="Som ao tocar" description="Barulhinho discreto ao tocar em botões, abas e cartões. Desligue quando quiser silêncio." value={clickSound} onChange={(value) => { setClickSound(value); setClickSoundEnabled(value); if (value) playClick(); }} />
           <SettingToggle title="Reduzir movimento" description="Abra os diálogos sem a animação deslizante." value={data.reduceMotion} onChange={(value) => updateData((current) => ({ ...current, reduceMotion: value }))} />
           <DateFormatPicker />
         </Card>

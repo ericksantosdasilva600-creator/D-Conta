@@ -120,7 +120,7 @@ describe("pipeline rotas + bundle", () => {
     expect(notFound).toContain("location.replace(a+p.slice(r.length)");
     expect(notFound.match(/Content-Security-Policy/g)).toHaveLength(1);
     const sw = once.get("docs/sw.js")!;
-    expect(sw).toContain('"nyvo-v56"');
+    expect(sw).toContain('"nyvo-v58"');
     expect(sw).toContain("./app/_expo/static/js/web/entry-");
     expect(sw).toContain("MaterialCommunityIcons.1111aaaa.ttf");
     // Assets e rotas sobrevivem à cópia do site-static.

@@ -6,7 +6,7 @@ import { usePathname } from "expo-router";
 import { C, PILLARS, PRIORITY_COLORS, PRIORITY_LABELS, SANS, pillarForPath } from "@/lib/design";
 import type { Priority } from "@/lib/app-data";
 import { useAppData } from "@/lib/app-data";
-import { AmbientGlow, Rise, ScreenEnter } from "@/components/motion";
+import { Rise, ScreenEnter } from "@/components/motion";
 
 export function Page({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const { width } = useWindowDimensions();
@@ -15,7 +15,6 @@ export function Page({ children, scroll = true }: { children: React.ReactNode; s
   const inner = <ScreenEnter trigger={pathname} style={[styles.content, { maxWidth }]}>{children}</ScreenEnter>;
   return (
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
-      <AmbientGlow />
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}>{inner}</ScrollView> : inner}
     </SafeAreaView>
   );
@@ -84,7 +83,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: R
 }
 
 export function Tag({ label, tone = "green", icon }: { label: string; tone?: "green" | "coral" | "amber" | "muted" | "blue"; icon?: React.ComponentProps<typeof MaterialCommunityIcons>["name"] }) {
-  const palette = tone === "coral" ? [C.coralSoft, C.danger] : tone === "amber" ? [C.amberSoft, C.amberText] : tone === "blue" ? [C.blueSoft, C.blueText] : tone === "muted" ? ["#EDF0F8", C.muted] : [C.greenSoft, C.greenDark];
+  const palette = tone === "coral" ? [C.coralSoft, C.danger] : tone === "amber" ? [C.amberSoft, C.amberText] : tone === "blue" ? [C.blueSoft, C.blueText] : tone === "muted" ? ["#ECE9DD", C.muted] : [C.greenSoft, C.greenDark];
   return <View style={[styles.tag, { backgroundColor: palette[0] }]}>{icon ? <MaterialCommunityIcons name={icon} size={13} color={palette[1]} /> : null}<Text style={[styles.tagText, { color: palette[1] }]}>{label}</Text></View>;
 }
 
@@ -181,36 +180,36 @@ const styles = StyleSheet.create({
   pageGlow: { position: "absolute", width: 520, height: 520, borderRadius: 260, right: -220, top: -300, backgroundColor: "#D7E2FF", opacity: 0.95 },
   pageGlowSmall: { position: "absolute", width: 340, height: 340, borderRadius: 170, left: -190, top: 300, backgroundColor: "#E4DBFF", opacity: 0.9 },
   scrollContent: { flexGrow: 1, alignItems: "center" },
-  content: { width: "100%", maxWidth: 600, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34, gap: 22 },
+  content: { width: "100%", maxWidth: 600, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34, gap: 18 },
   header: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingTop: 2 },
   eyebrowRow: { alignSelf: "flex-start", maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 11, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   eyebrowMark: { width: 7, height: 7, borderRadius: 4 },
   eyebrow: { flexShrink: 1, fontFamily: SANS, color: C.green, fontWeight: "800", fontSize: 10.5, letterSpacing: 1.15 },
-  title: { color: C.ink, fontFamily: SANS, fontSize: 38, lineHeight: 43, fontWeight: "800", letterSpacing: -1.25 },
+  title: { color: C.ink, fontFamily: SANS, fontSize: 34, lineHeight: 39, fontWeight: "800", letterSpacing: -1.25 },
   subtitle: { color: C.muted, fontFamily: SANS, fontSize: 15, lineHeight: 22, marginTop: 7, maxWidth: 560 },
   brandMark: { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center", shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   sectionTitle: { color: C.ink, fontFamily: SANS, fontWeight: "800", fontSize: 19, letterSpacing: -0.45 },
   smallLink: { minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8, marginRight: -8 },
   smallLinkText: { color: C.green, fontFamily: SANS, fontWeight: "800", fontSize: 13 },
-  primaryButton: { minHeight: 56, borderRadius: 18, borderWidth: 1, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, shadowColor: C.shadow, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3 },
+  primaryButton: { minHeight: 56, borderRadius: 18, borderWidth: 1, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   primaryButtonText: { fontFamily: SANS, fontSize: 15, fontWeight: "800", letterSpacing: -0.15 },
-  iconButton: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", shadowColor: C.shadow, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  card: { backgroundColor: C.surface, borderRadius: 26, padding: 20, borderColor: "#E4E9F6", borderWidth: 1, gap: 13, shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 3 },
+  iconButton: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: C.surface, borderRadius: 22, padding: 18, borderColor: C.line, borderWidth: 1, gap: 12, shadowColor: C.shadow, shadowOpacity: 0.045, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
   tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   tagText: { fontFamily: SANS, fontSize: 11, fontWeight: "700" },
   choiceRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   choiceChip: { paddingHorizontal: 14, minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", backgroundColor: C.surface },
-  choiceChipSelected: { backgroundColor: C.greenSoft, borderColor: C.green, shadowColor: C.shadow, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  choiceChipSelected: { backgroundColor: C.greenSoft, borderColor: C.green },
   choiceText: { fontFamily: SANS, color: C.muted, fontSize: 13, fontWeight: "700" },
   choiceTextSelected: { color: C.greenDark, fontWeight: "700" },
   fieldLabel: { color: C.ink, fontFamily: SANS, fontWeight: "800", fontSize: 13 },
   input: { minHeight: 54, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, color: C.ink, fontFamily: SANS, fontSize: 16 },
   fieldError: { color: C.danger, fontFamily: SANS, fontSize: 12, marginTop: -3 },
-  modalBackdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(11,18,48,0.55)" },
+  modalBackdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(11,46,35,0.5)" },
   modalKeyboard: { width: "100%", alignItems: "center", justifyContent: "flex-end", flex: 1 },
   modalSheet: { width: "100%", maxHeight: "92%", borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: C.paper, paddingTop: 10, paddingHorizontal: 21, paddingBottom: Platform.OS === "web" ? 24 : 30, gap: 16, shadowColor: C.shadow, shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: -8 }, elevation: 10 },
-  modalHandle: { width: 40, height: 4, borderRadius: 10, backgroundColor: "#C9D3EC", alignSelf: "center", marginBottom: 2 },
+  modalHandle: { width: 40, height: 4, borderRadius: 10, backgroundColor: "#D8D2BF", alignSelf: "center", marginBottom: 2 },
   modalHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 5 },
   modalTitle: { color: C.ink, fontFamily: SANS, fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.65 },
   modalFooter: { paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },

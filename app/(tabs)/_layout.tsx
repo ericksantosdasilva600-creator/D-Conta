@@ -15,7 +15,7 @@ import { AssistantSearch } from "@/components/AssistantSearch";
 import { resolveDark, useReminderScheduler, useSystemDark, useWebDarkMode } from "@/lib/web-effects";
 import { refreshLocalNotifications } from "@/lib/local-notifications";
 import { ToastHost, toast } from "@/lib/toast";
-import { Float, Pop } from "@/components/motion";
+import { Pop } from "@/components/motion";
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -82,7 +82,7 @@ export default function TabLayout() {
     headerShown: false,
     tabBarButton: HapticTab,
     tabBarLabelStyle: { fontSize: 11, fontWeight: "800", marginTop: 1 },
-    tabBarStyle: desktop ? { display: "none" } : { position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), paddingTop: 8, paddingBottom: 8, height: 68, backgroundColor: C.surface, borderColor: C.line, borderWidth: 1, borderTopWidth: 1, borderRadius: 26, shadowColor: C.violet, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
+    tabBarStyle: desktop ? { display: "none" } : { position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), paddingTop: 8, paddingBottom: 8, height: 68, backgroundColor: C.surface, borderColor: C.line, borderWidth: 1, borderTopWidth: 1, borderRadius: 26, shadowColor: C.shadow, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   }}>
     <Tabs.Screen name="index" options={{ title: "Visão geral", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("white-balance-sunny", "today") }} />
     <Tabs.Screen name="finance" options={{ title: "Financeiro", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("wallet-outline", "money") }} />
@@ -103,9 +103,9 @@ export default function TabLayout() {
   // A lupa saiu daqui e foi para o cabeçalho de cada tela, para não cobrir o conteúdo.
   const showFab = pathname === "/" || pathname === "/finance";
   const overlay = <>
-    {showFab ? <View style={{ position: "absolute", right: 18, bottom: desktop ? 28 : 92 + bottomPadding }}><Float distance={5} duration={2600} interactive><Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ pressed }) => [fabStyle, { position: "relative", right: 0, opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.88 : 1 }, { rotate: pressed ? "45deg" : "0deg" }] }]}>
+    {showFab ? <View style={{ position: "absolute", right: 18, bottom: desktop ? 28 : 92 + bottomPadding }}><Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ pressed }) => [fabStyle, { position: "relative", right: 0, opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.9 : 1 }, { rotate: pressed ? "45deg" : "0deg" }] }]}>
       <MaterialCommunityIcons name="plus" size={28} color="#FFFFFF" />
-    </Pressable></Float></View> : null}
+    </Pressable></View> : null}
     <AppTour />
     <AssistantSearch visible={searchOpen} onClose={() => setSearchOpen(false)} />
     <QuickAddModal visible={quickOpen} onClose={() => setQuickOpen(false)} onSaved={(message) => toast(message)} />
@@ -117,8 +117,6 @@ export default function TabLayout() {
 
   return <SearchContext.Provider value={openSearch}><View style={desktopShell}>
     <View style={sidebar}>
-      <View pointerEvents="none" style={sidebarGlow} />
-      <View pointerEvents="none" style={sidebarGlowViolet} />
       <View style={sidebarBrand}>
         <BrandMark size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -126,7 +124,7 @@ export default function TabLayout() {
           <Text style={brandTagline}>Você dá conta. A gente organiza.</Text>
         </View>
       </View>
-      <Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [sidebarQuick, { opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.96 : hovered ? 1.02 : 1 }], backgroundColor: hovered ? C.violet : C.green }]}>
+      <Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [sidebarQuick, { opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.96 : hovered ? 1.02 : 1 }], backgroundColor: hovered ? C.greenDark : C.green }]}>
         <MaterialCommunityIcons name="plus" size={20} color="#FFFFFF" />
         <Text style={sidebarQuickText}>Registro rápido</Text>
       </Pressable>
@@ -137,12 +135,12 @@ export default function TabLayout() {
             const active = isActive(t.path, pathname) && (t.section ? searchParams.section === t.section : !(t.path === "/finance" || t.path === "/tasks") || !searchParams.section);
             const pillar = PILLARS[t.pillar];
             return <Pressable key={t.label} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push((t.section ? { pathname: t.path, params: { section: t.section } } : t.path) as never)}
-              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
-              <Pop active={active}><View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
-                <MaterialCommunityIcons name={t.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.greenSoft } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              <Pop active={active}><View style={[sidebarIcon, { backgroundColor: active ? C.surface : "#EFECE1" }]}>
+                <MaterialCommunityIcons name={t.icon} size={19} color={active ? C.greenDark : C.muted} />
               </View></Pop>
-              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: "#FFFFFF" } : null]}>{t.label}</Text>
-              {active ? <View style={[sidebarDot, { backgroundColor: C.violet }]} /> : null}
+              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.greenDark, fontWeight: "800" } : null]}>{t.label}</Text>
+              {active ? <View style={[sidebarDot, { backgroundColor: C.sun }]} /> : null}
             </Pressable>;
           })}
         </View>
@@ -151,11 +149,11 @@ export default function TabLayout() {
           {UTILITY_LINKS.map((u) => {
             const active = isActive(u.path, pathname);
             return <Pressable key={u.path} accessibilityRole="link" accessibilityLabel={u.label} aria-current={active ? "page" : undefined} onPress={() => router.push(u.path as never)}
-              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.violet, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
-              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
-                <MaterialCommunityIcons name={u.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.greenSoft } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              <View style={[sidebarIcon, { backgroundColor: active ? C.surface : "#EFECE1" }]}>
+                <MaterialCommunityIcons name={u.icon} size={19} color={active ? C.greenDark : C.muted} />
               </View>
-              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: "#FFFFFF" } : null]}>{u.label}</Text>
+              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.greenDark, fontWeight: "800" } : null]}>{u.label}</Text>
             </Pressable>;
           })}
         </View>
@@ -177,9 +175,9 @@ function TabIcon({ name, pillar, color, on }: { name: Icon; pillar: Pillar; colo
   const [v] = useState(() => new Animated.Value(on ? 1 : 0));
   useEffect(() => { Animated.spring(v, { toValue: on ? 1 : 0, friction: 6, tension: 200, useNativeDriver: false }).start(); }, [on, v]);
   return <View style={{ width: 50, height: 34, alignItems: "center", justifyContent: "center" }}>
-    <Animated.View pointerEvents="none" style={{ position: "absolute", width: 50, height: 34, borderRadius: 999, backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
+    <Animated.View pointerEvents="none" style={{ position: "absolute", width: 50, height: 34, borderRadius: 999, backgroundColor: C.greenSoft, opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
     <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
-      <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? "#FFFFFF" : color} />
+      <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? C.greenDark : color} />
     </Animated.View>
   </View>;
 }
@@ -213,8 +211,6 @@ function StorageRecoveryScreen({ message, onRetry, onRecover }: { message: strin
 
 const desktopShell = { flex: 1, flexDirection: "row" as const, backgroundColor: C.paper };
 const sidebar = { width: 248, backgroundColor: C.surface, borderRightWidth: 1, borderRightColor: C.line, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, overflow: "hidden" as const };
-const sidebarGlow = { position: "absolute" as const, width: 300, height: 300, borderRadius: 150, right: -200, top: -180, backgroundColor: C.greenSoft, opacity: 0.9 };
-const sidebarGlowViolet = { position: "absolute" as const, width: 240, height: 240, borderRadius: 120, left: -170, bottom: -110, backgroundColor: C.violetSoft, opacity: 0.9 };
 const sidebarBrand = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 4, marginBottom: 22 };
 const brandName = { color: C.ink, fontFamily: SANS, fontSize: 22, lineHeight: 26, fontWeight: "800" as const, letterSpacing: -0.55 };
 const brandTagline = { color: C.muted, fontFamily: SANS, fontSize: 11.5, lineHeight: 16, marginTop: 2 };
@@ -229,4 +225,4 @@ const sidebarDot = { width: 7, height: 7, borderRadius: 4 };
 const sidebarFooter = { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14, gap: 10 };
 const sidebarTheme = { minHeight: 42, borderRadius: 13, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 9, cursor: "pointer" as const };
 const sidebarThemeText = { color: C.inkSoft, fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
-const fabStyle = { position: "absolute" as const, right: 18, width: 60, height: 60, borderRadius: 20, backgroundColor: C.violet, alignItems: "center" as const, justifyContent: "center" as const, shadowColor: C.shadow, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 };
+const fabStyle = { position: "absolute" as const, right: 18, width: 60, height: 60, borderRadius: 20, backgroundColor: C.green, alignItems: "center" as const, justifyContent: "center" as const, shadowColor: C.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 7 };

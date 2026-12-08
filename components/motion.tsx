@@ -61,11 +61,11 @@ export function SlideIn({ children, style, from = 16 }: { children: React.ReactN
  * Entrada em cascata: sobe, cresce de leve e aparece. `delay` escalona os cards
  * da Visão geral para a tela "montar" na frente da pessoa, como nos vídeos.
  */
-export function Rise({ children, delay = 0, style, from = 30 }: { children: React.ReactNode; delay?: number; style?: ViewStyle | ViewStyle[]; from?: number }) {
+export function Rise({ children, delay = 0, style, from = 18 }: { children: React.ReactNode; delay?: number; style?: ViewStyle | ViewStyle[]; from?: number }) {
   const [v] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
   useEffect(() => {
     if (reduceMotion) return;
-    const a = Animated.timing(v, { toValue: 1, duration: 620, delay, easing: EASE, useNativeDriver: native });
+    const a = Animated.timing(v, { toValue: 1, duration: 440, delay, easing: EASE, useNativeDriver: native });
     a.start();
     return () => a.stop();
   }, [v, delay]);
@@ -75,24 +75,34 @@ export function Rise({ children, delay = 0, style, from = 30 }: { children: Reac
 }
 
 /** Transição de tela: cada troca de módulo entra com fade + deslize + leve escala. */
+const ROUTE_ORDER = ["/", "/finance", "/habits", "/tasks", "/notes", "/insights", "/planilha", "/ferramentas", "/reminders", "/plans", "/support", "/settings", "/more"];
 export function ScreenEnter({ trigger, children, style }: { trigger: string; children: React.ReactNode; style?: ViewStyle | ViewStyle[] }) {
   const [v] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
-  const first = useRef(true);
+  const prev = useRef<string | null>(null);
+  const dir = useRef(1);
   useEffect(() => {
+    const from = prev.current;
+    if (from !== null && from !== trigger) {
+      const a = ROUTE_ORDER.indexOf(from), b = ROUTE_ORDER.indexOf(trigger);
+      dir.current = a >= 0 && b >= 0 && b < a ? -1 : 1; // voltar desliza para o outro lado
+    }
+    prev.current = trigger;
     if (reduceMotion) { v.setValue(1); return; }
-    v.setValue(first.current ? 0 : 0.001);
-    first.current = false;
-    const a = Animated.timing(v, { toValue: 1, duration: 460, easing: EASE, useNativeDriver: native });
-    a.start();
-    return () => a.stop();
+    v.setValue(0);
+    const anim = Animated.timing(v, { toValue: 1, duration: 380, easing: EASE, useNativeDriver: native });
+    anim.start();
+    return () => anim.stop();
   }, [trigger, v]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] });
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.988, 1] });
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY }, { scale }] }]}>{children}</Animated.View>;
+  const d = dir.current;
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [34 * d, 0] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] });
+  const rotateY = v.interpolate({ inputRange: [0, 1], outputRange: [`${3.5 * d}deg`, "0deg"] });
+  return <Animated.View style={[style, { opacity: v, transform: [{ perspective: 1100 }, { translateX }, { translateY }, { rotateY }, { scale }] }]}>{children}</Animated.View>;
 }
 
 /** Número que conta até o valor real (KPI). Nunca inventa: termina no valor exato. */
-export function CountUp({ value, format, duration = 950 }: { value: number; format: (n: number) => string; duration?: number }) {
+export function CountUp({ value, format, duration = 700 }: { value: number; format: (n: number) => string; duration?: number }) {
   const [shown, setShown] = useState(reduceMotion ? value : 0);
   const fromRef = useRef(0);
   useEffect(() => {
@@ -137,7 +147,7 @@ export function useDrawProgress(deps: unknown[], duration = 950): number {
  * Cartão 3D: no computador inclina seguindo o ponteiro com brilho que acompanha;
  * no celular, apertar afunda com escala/profundidade (sem depender de hover).
  */
-export function Tilt({ children, style, max = 7, radius = 26 }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[]; max?: number; radius?: number }) {
+export function Tilt({ children, style, max = 3.5, radius = 22 }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[]; max?: number; radius?: number }) {
   const rx = useRef(new Animated.Value(0)).current;
   const ry = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(1)).current;
@@ -155,7 +165,7 @@ export function Tilt({ children, style, max = 7, radius = 26 }: { children: Reac
       const py = Math.min(1, Math.max(0, offsetY / size.current.h));
       springTo((0.5 - py) * max * 2, (px - 0.5) * max * 2);
       shineX.setValue(px * size.current.w - 90);
-      Animated.timing(shineO, { toValue: 0.16, duration: 160, useNativeDriver: native }).start();
+      Animated.timing(shineO, { toValue: 0.05, duration: 160, useNativeDriver: native }).start();
     },
     onPointerLeave: () => { springTo(0, 0); Animated.timing(shineO, { toValue: 0, duration: 260, useNativeDriver: native }).start(); },
   } : {};
@@ -202,16 +212,7 @@ export function Float({ children, style, distance = 10, duration = 5200, interac
   return <Animated.View pointerEvents={interactive ? "auto" : "none"} style={[style, { transform: [{ translateY }, { translateX }] }]}>{children}</Animated.View>;
 }
 
-/** Fundo ambiente: dois brilhos azul/roxo derivando devagar atrás do conteúdo (parallax leve). */
+/** Sem brilho de fundo: o Erick pediu superfícies calmas. Mantido como no-op por compatibilidade. */
 export function AmbientGlow() {
-  return (
-    <>
-      <Float distance={26} duration={7000} style={{ position: "absolute", right: -220, top: -300 }}>
-        <View style={{ width: 520, height: 520, borderRadius: 260, backgroundColor: "#D7E2FF", opacity: 0.95 }} />
-      </Float>
-      <Float distance={20} duration={9000} style={{ position: "absolute", left: -190, top: 300 }}>
-        <View style={{ width: 340, height: 340, borderRadius: 170, backgroundColor: "#E4DBFF", opacity: 0.9 }} />
-      </Float>
-    </>
-  );
+  return null;
 }

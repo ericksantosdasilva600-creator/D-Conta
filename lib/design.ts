@@ -1,49 +1,50 @@
 import { Platform } from "react-native";
 
-// Atualização visual 08/12/2026 (combinação Premium moderno + Futurista, escolha do Erick):
-// base clara premium azul/roxo; verde fica só como cor de significado (entrada, feito, saúde).
+// Atualização visual 08/12/2026 (feedback do Erick: interno "muito brilhoso", parado e
+// com informação demais): superfícies calmas na identidade do Dá Conta — verde escuro,
+// creme e amarelo sol. Cor forte só onde significa ação ou estado; nada de brilho gratuito.
 // Os nomes green/blue continuam por compatibilidade: green = cor principal, blue = cor de apoio.
 const BASE = {
-  paper: "#F6F7FB",
+  paper: "#F6F3EA",
   surface: "#FFFFFF",
-  surfaceRaised: "#FFFFFF",
-  ink: "#17203A",
-  inkSoft: "#2A3350",
+  surfaceRaised: "#FFFDF8",
+  ink: "#16241D",
+  inkSoft: "#2C3E35",
   // Contraste AA (WCAG): claro 5,00:1 no paper / 5,35:1 na surface / 4,61:1 no greenSoft.
   // Modo escuro web é inversão (invert 0.92 + hue-rotate 180 em lib/web-effects.ts):
   // muted vira #8892A7 sobre paper #1A1B1E (5,51:1) e surface #141414 (5,89:1) — acima de 4,5:1, sem ajuste.
-  muted: "#5F6B84",
-  green: "#3157D5",
-  greenDark: "#2747B4",
-  greenDeep: "#0E1B4D",
-  greenSoft: "#E8EEFE",
+  muted: "#5C6B62",
+  green: "#14624A",
+  greenDark: "#0E4A3B",
+  greenDeep: "#0B2E23",
+  greenSoft: "#E3EFE7",
   success: "#12805C",
   successDark: "#0B5C42",
   successSoft: "#E2F3EC",
-  violet: "#7C4DFF",
-  violetDark: "#5E35C9",
-  violetSoft: "#F0EAFE",
-  navy: "#0B1230",
-  electric: "#2E7CFF",
-  mint: "#19C37D",
+  violet: "#2F6F9F",
+  violetDark: "#245A83",
+  violetSoft: "#E6EEF4",
+  navy: "#0B2E23",
+  electric: "#1C8366",
+  mint: "#3FA37C",
   sun: "#F2C230",
   sunSoft: "#FFF3C4",
   coral: "#E27A5E",
   coralSoft: "#F9ECE7",
   amber: "#C89A3C",
   amberSoft: "#F7F0DF",
-  line: "#E2E6F0",
-  shadow: "#1B2A5E",
+  line: "#E3DED0",
+  shadow: "#20302A",
   danger: "#B94B42",
   dangerSoft: "#FBECE9",
-  blue: "#7C4DFF",
-  blueDark: "#5E35C9",
-  blueSoft: "#F0EAFE",
+  blue: "#2F6F9F",
+  blueDark: "#245A83",
+  blueSoft: "#E6EEF4",
   // Versões "de texto" das cores de função: as originais (âmbar 2,4:1 e coral 2,7:1 no papel)
   // não passam no WCAG AA como texto. Fundos e ícones grandes usam as originais; texto usa estas.
   amberText: "#8A6414", // 4,9:1 no papel
   coralText: "#B4513A", // 4,6:1 no papel
-  blueText: "#5E35C9", // roxo de texto, AA no papel claro
+  blueText: "#245A83", // azul de texto, AA no papel claro
 };
 
 /**
@@ -57,8 +58,8 @@ export const PILLARS: Record<Pillar, { tab: string; tabText: string; text: strin
   money: { tab: BASE.blue, tabText: "#FFFFFF", text: BASE.blueText, soft: BASE.blueSoft, label: "Dinheiro" },
   routine: { tab: BASE.success, tabText: "#FFFFFF", text: BASE.successDark, soft: BASE.successSoft, label: "Rotina" },
   tasks: { tab: BASE.amber, tabText: BASE.ink, text: BASE.amberText, soft: BASE.amberSoft, label: "Tarefas" },
-  notes: { tab: "#5B6B8C", tabText: "#FFFFFF", text: "#43557E", soft: "#E9EDF7", label: "Anotações" },
-  neutral: { tab: BASE.ink, tabText: "#FFFFFF", text: BASE.ink, soft: "#E9EDF7", label: "" },
+  notes: { tab: "#5C6B62", tabText: "#FFFFFF", text: "#3E5548", soft: "#E9EDE4", label: "Anotações" },
+  neutral: { tab: BASE.ink, tabText: "#FFFFFF", text: BASE.ink, soft: "#E9EDE4", label: "" },
 };
 
 /** Qual pilar cada rota usa (a cor da aba e do título). */
@@ -75,7 +76,7 @@ export type Palette = { id: string; name: string; primary: string; secondary: st
 
 /** Paletas prontas: o usuário escolhe em Configurações › Aparência. */
 export const PALETTES: Palette[] = [
-  { id: "nyvo", name: "Premium azul e roxo", primary: "#3157D5", secondary: "#7C4DFF", paper: "#F6F7FB" },
+  { id: "nyvo", name: "Verde e creme (padrão)", primary: "#14624A", secondary: "#2F6F9F", paper: "#F6F3EA" },
   { id: "verde", name: "Verde Dá Conta", primary: "#14745B", secondary: "#2F6F9F", paper: "#F4F1E8" },
   { id: "ocean", name: "Oceano", primary: "#1F6FB2", secondary: "#14918B", paper: "#F3F6F9" },
   { id: "violet", name: "Violeta", primary: "#6A4BC4", secondary: "#B4497F", paper: "#F6F4FA" },
