@@ -23,7 +23,7 @@
   (function () {
     try {
       var q = location.search, h = location.hash;
-      if (/[?&]ver=1/.test(q)) return;
+      if (/[?&]ver=/.test(q)) return;
       var raw = localStorage.getItem("nyvo.app-data.v2") || localStorage.getItem("viaja.app-data.v1");
       var onboarded = raw && /"onboarded"\s*:\s*true/.test(raw);
       if (onboarded || /access_token|type=recovery|type=signup|error_description/.test(h)) location.replace("./app/" + q + h);
@@ -124,80 +124,91 @@
   .btn-on-forest:hover { border-color: #fff; background: rgba(255,255,255,.08); }
   .btn-sm { min-height: 44px; padding: 0 18px; font-size: 15px; }
 
-  .hero { position: relative; isolation: isolate; overflow: hidden; color: var(--ink-on-forest);
-    background: linear-gradient(155deg, #123f31 0%, var(--forest) 42%, var(--forest-2) 100%);
-    padding-block: clamp(64px, 8vw, 104px) clamp(76px, 9vw, 118px); }
+
+  /* Entrada aprovada (simulação Premotio): fundo claro, celular 3D interativo. */
+  .hero { position: relative; isolation: isolate; overflow: hidden; color: #14211C;
+    background: #fffdf6;
+    padding-block: clamp(56px, 7vw, 92px) clamp(64px, 8vw, 96px); }
   .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; filter: blur(2px); pointer-events: none; z-index: -1; }
   .hero::before { width: 620px; height: 620px; right: -180px; top: -260px;
-    background: radial-gradient(circle, rgba(243,194,76,.34), rgba(63,184,147,.16) 42%, transparent 70%);
-    animation: dc-drift 11s ease-in-out infinite alternate; }
+    background: radial-gradient(circle, rgba(255,197,49,.42), rgba(63,184,147,.16) 42%, transparent 70%);
+    animation: dc-drift 16s ease-in-out infinite alternate; }
   .hero::after { width: 520px; height: 520px; left: -220px; bottom: -300px;
     background: radial-gradient(circle, rgba(63,184,147,.34), transparent 68%);
-    animation: dc-drift 13s ease-in-out infinite alternate-reverse; }
+    animation: dc-drift 16s ease-in-out infinite alternate-reverse; }
   @keyframes dc-drift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-34px,26px,0) scale(1.08); } }
   .hero-grid { display: grid; grid-template-columns: minmax(0,1.02fr) minmax(340px,.98fr); gap: clamp(40px,6vw,76px); align-items: center; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 13px/1 var(--body);
-    letter-spacing: .05em; text-transform: uppercase; color: var(--ink-on-forest);
-    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
-    padding: 9px 14px; border-radius: 999px; margin-bottom: 24px; }
-  .eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 5px rgba(243,194,76,.16); }
-  .hero h1 { font-size: clamp(48px, 6.6vw, 82px); line-height: .94; margin-bottom: 24px; max-width: 9.5ch; }
-  .hero h1 .word { display: inline-block; opacity: 0; transform: translateY(26px) rotate(1.5deg); animation: dc-word .72s cubic-bezier(.2,.8,.25,1) forwards; animation-delay: calc(var(--i) * 95ms); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 800 12px/1 var(--body);
+    letter-spacing: .08em; text-transform: uppercase; color: var(--forest-2);
+    background: #fff; border: 1px solid var(--line);
+    padding: 10px 15px; border-radius: 999px; margin-bottom: 24px; box-shadow: var(--shadow); }
+  .eyebrow .dot { width: 9px; height: 9px; border-radius: 50%; background: #1C8366; animation: dc-pulse 1.8s ease-in-out infinite; }
+  @keyframes dc-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(28,131,102,.35); } 50% { box-shadow: 0 0 0 7px rgba(28,131,102,0); } }
+  .hero h1 { font-size: clamp(50px, 6.6vw, 86px); line-height: .96; margin-bottom: 24px; max-width: 10.5ch; color: #10231B; }
+  .hero h1 .word { display: inline-block; opacity: 0; transform: translateY(30px) rotate(2deg); animation: dc-word .65s cubic-bezier(.2,.8,.25,1) forwards; animation-delay: calc(.05s + var(--i) * .096s); }
+  .hero h1 .word.green { color: #14745B; }
   @keyframes dc-word { to { opacity: 1; transform: none; } }
-  .hero .lead { font-size: clamp(17px, 1.8vw, 20px); color: #D5E7DE; max-width: 39ch; margin: 0 0 34px; }
-  .hero .lead b { color: #fff; font-weight: 700; }
+  .hero .lead { font-size: clamp(17px, 1.8vw, 20px); color: #40534A; max-width: 42ch; margin: 0 0 34px; }
   .ctas { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .no-signup { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
-    background: var(--sun); color: var(--sun-ink); font: 800 14px/1.15 var(--body); transform: rotate(-2deg);
-    box-shadow: 0 12px 30px rgba(243,194,76,.28); }
-  .reassure { margin: 18px 0 0; font-size: 14.5px; color: var(--muted-on-forest); display: flex; align-items: center; gap: 8px; }
-  .reassure svg { flex: none; }
-  .trust-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 28px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--muted-on-forest); }
-  .trust-row li { display: inline-flex; align-items: center; gap: 8px; }
-  .trust-row li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sun); }
+  .btn-dark { min-height: 54px; padding: 0 28px; border-radius: 999px; background: #0B2E23; color: #fff;
+    font: 800 16px/1 var(--body); box-shadow: 0 5px 0 #05150F, 0 18px 34px rgba(10,40,30,.22); }
+  .btn-dark:hover { transform: translateY(-1px); }
+  .no-signup { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 20px 0 12px; border-radius: 999px;
+    background: #ffc531; color: #2A2208; font: 800 15px/1.15 var(--body);
+    box-shadow: 0 5px 0 #C9920A, 0 18px 34px rgba(201,146,10,.25); }
+  .no-signup .ckc { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #0B2E23; color: #ffc531; font-weight: 900; }
+  .btn-insta { min-height: 54px; padding: 0 22px; border-radius: 999px; border: 2px solid #0E4A3B; color: #0E4A3B; background: #fff; font: 800 15px/1 var(--body); }
+  .btn-insta:hover { background: var(--mint); }
+  .reassure { margin: 22px 0 0; font-size: 15px; color: #40534A; font-weight: 700; }
+  .reassure span { display: block; font-weight: 500; color: #68766E; margin-top: 4px; }
 
-  .dc-stage { position: relative; justify-self: center; width: min(100%, 460px); perspective: 1200px; padding: 18px 18px 0; }
-  .dc-hint { position: relative; z-index: 4; width: fit-content; margin: 0 auto 14px; padding: 8px 13px; border-radius: 999px;
-    background: rgba(255,253,248,.94); color: var(--forest-2); font: 800 13px/1 var(--body); box-shadow: var(--shadow); }
-  .dc-phone-wrap { position: relative; width: min(100%, 372px); margin-inline: auto; outline-offset: 6px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .dc-stage { position: relative; justify-self: center; width: min(100%, 460px); perspective: 1300px; padding: 18px 18px 0; }
+  .dc-hint { position: relative; z-index: 4; width: fit-content; margin: 0 auto 16px; padding: 10px 16px; border-radius: 999px;
+    background: #0B2E23; color: #fff; font: 800 13px/1 var(--body); box-shadow: 0 14px 30px rgba(10,40,30,.25); }
+  .dc-phone-wrap { position: relative; width: min(100%, 350px); margin-inline: auto; outline-offset: 6px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .dc-phone-wrap:active { cursor: grabbing; }
-  .dc-phone { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx,4deg)) rotateY(var(--ry,-8deg));
-    will-change: transform; filter: drop-shadow(0 38px 44px rgba(0,0,0,.34)); }
-  .dc-phone-shell { position: relative; overflow: hidden; border-radius: 42px; padding: 11px;
+  .dc-phone { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx,3deg)) rotateY(var(--ry,-7deg));
+    will-change: transform; filter: drop-shadow(0 38px 44px rgba(10,40,30,.34)); }
+  .dc-phone-shell { position: relative; overflow: hidden; border-radius: 46px; padding: 11px;
     background: linear-gradient(145deg,#17362b,#071f18 58%,#1d4b3a); border: 1px solid rgba(255,255,255,.22); }
   .dc-phone-shell::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
     background: radial-gradient(420px circle at var(--mx,72%) var(--my,12%), rgba(255,255,255,.30), transparent 42%); mix-blend-mode: screen; }
-  .dc-screen { position: relative; min-height: 590px; overflow: hidden; border-radius: 33px; background: #F7F3E8; color: #14211C; }
+  .dc-screen { position: relative; min-height: 600px; overflow: hidden; border-radius: 36px; background: #F7F3E8; color: #14211C; }
   .dc-notch { position: absolute; z-index: 6; top: 9px; left: 50%; width: 104px; height: 24px; transform: translateX(-50%); border-radius: 999px; background: #071f18; }
   .dc-status { display: flex; justify-content: space-between; padding: 13px 22px 6px; font: 700 12px/1 var(--body); color: #486057; }
   .dc-app-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
-  .dc-app-head b { font: 800 24px/1 var(--display); letter-spacing: -.03em; }
-  .dc-example { flex: none; padding: 6px 8px; border-radius: 999px; background: #FFF0BD; color: #6B5200; font: 800 10px/1 var(--body); text-transform: uppercase; letter-spacing: .05em; }
-  .dc-panels { position: relative; min-height: 438px; }
+  .dc-app-head b { font: 800 22px/1.05 var(--display); letter-spacing: -.03em; }
+  .dc-example { flex: none; padding: 6px 8px; border-radius: 999px; background: #ffc531; color: #2A2208; font: 800 9.5px/1 var(--body); text-transform: uppercase; letter-spacing: .05em; }
+  .dc-panels { position: relative; min-height: 448px; }
   .dc-panel { position: absolute; inset: 0; padding: 4px 18px 18px; opacity: 0; transform: translateX(18px); pointer-events: none; transition: opacity .32s ease, transform .32s ease; }
   .dc-panel.active { opacity: 1; transform: none; pointer-events: auto; position: relative; }
   .dc-balance { position: relative; overflow: hidden; border-radius: 24px; padding: 18px; color: #fff;
-    background: radial-gradient(300px 160px at 90% -20%, rgba(243,194,76,.48), transparent 62%), linear-gradient(145deg,#17755B,#0A3A2E);
-    transform: translate3d(calc(var(--px,0) * 5px), calc(var(--py,0) * 4px), 34px); }
-  .dc-balance small { display: block; color: #CDE8DC; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    background: radial-gradient(300px 160px at 90% -20%, rgba(255,197,49,.48), transparent 62%), linear-gradient(145deg,#145C46,#07271E);
+    transform: translate3d(calc(var(--px,0) * 7px), calc(var(--py,0) * 6px), 34px); }
+  .dc-balance.pulse { animation: dc-pulse-card .5s ease; }
+  @keyframes dc-pulse-card { 40% { scale: 1.025; } }
+  .dc-balance small { display: block; color: #CDE8DC; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .dc-balance strong { display: block; margin-top: 3px; font: 800 38px/1.05 var(--display); letter-spacing: -.035em; }
   .dc-balance span { display: block; margin-top: 7px; color: #DDF2E8; font-size: 13px; }
-  .dc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
+  .dc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; transform: translate3d(calc(var(--px,0) * 4px), calc(var(--py,0) * 3px), 20px); }
   .dc-kpi { border: 1px solid #E4DECF; border-radius: 18px; background: #FFFDF8; padding: 13px; box-shadow: 0 8px 20px rgba(20,50,40,.06); }
-  .dc-kpi small { display: block; color: #68766E; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .dc-kpi small { display: block; color: #68766E; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
   .dc-kpi b { display: block; margin-top: 3px; font: 800 19px/1.1 var(--display); }
-  .dc-chart { margin-top: 11px; border: 1px solid #E4DECF; border-radius: 20px; background: #FFFDF8; padding: 15px; }
-  .dc-chart-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
-  .dc-chart-head b { font: 800 16px/1 var(--display); }
-  .dc-chart-head span { color: #68766E; font-size: 12px; }
-  .dc-bar-row { display: grid; grid-template-columns: 58px 1fr 78px; align-items: center; gap: 9px; margin-top: 9px; font-size: 12px; }
-  .dc-track { height: 12px; overflow: hidden; border-radius: 999px; background: #E9E4D6; }
-  .dc-fill { height: 100%; width: 0; border-radius: inherit; transition: width .75s cubic-bezier(.2,.8,.25,1); }
-  .dc-fill.in { background: #1C8366; }
-  .dc-fill.out { background: #D95D4E; }
-  .dc-bar-row output { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .dc-list { display: grid; gap: 9px; margin-top: 11px; }
-  .dc-row { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 10px 12px; border: 1px solid #E4DECF; border-radius: 16px; background: #FFFDF8; font-size: 14px; }
+  .dc-kpi.red b { color: #C94F42; } .dc-kpi.green b { color: #14745B; }
+  .dc-chart { margin-top: 11px; border: 1px solid #E4DECF; border-radius: 20px; background: #FFFDF8; padding: 15px;
+    transform: translate3d(calc(var(--px,0) * 2px), calc(var(--py,0) * 2px), 12px); }
+  .dc-chart-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .dc-chart-head b { font: 800 14.5px/1.2 var(--display); }
+  .dc-period { display: inline-flex; gap: 3px; padding: 3px; border-radius: 999px; background: #EFEAD9; }
+  .dc-period button { border: 0; border-radius: 999px; padding: 6px 11px; background: transparent; color: #68766E; font: 800 11.5px/1 var(--body); cursor: pointer; }
+  .dc-period button[aria-pressed="true"] { background: #0E4A3B; color: #fff; }
+  .dc-bars { display: flex; align-items: flex-end; gap: 9px; height: 62px; padding-top: 4px; }
+  .dc-pair { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; }
+  .dc-bar { width: 11px; height: 0; border-radius: 5px 5px 2px 2px; transition: height .7s cubic-bezier(.2,.8,.25,1); }
+  .dc-bar.in { background: #1C8366; } .dc-bar.out { background: #D95D4E; }
+  .dc-bar.glow { filter: brightness(1.25); box-shadow: 0 0 0 3px rgba(217,93,78,.25); }
+  .dc-list { display: grid; gap: 9px; margin-top: 11px; transform: translate3d(calc(var(--px,0) * 4px), calc(var(--py,0) * 3px), 20px); }
+  .dc-row { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 8px 12px; border: 1px solid #E4DECF; border-radius: 16px; background: #FFFDF8; font-size: 14px; }
   .dc-row.new { animation: dc-drop .5s cubic-bezier(.2,.9,.3,1.2) both; border-color: #1C8366; }
   @keyframes dc-drop { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
   .dc-check { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #B9C8BF; color: transparent; font-weight: 900; transition: .25s ease; }
@@ -207,28 +218,41 @@
   .dc-row .dc-value { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dc-value.neg { color: #C94F42; } .dc-value.pos { color: #14745B; }
   .dc-progress { height: 12px; overflow: hidden; border-radius: 999px; background: #E9E4D6; margin: 12px 0 4px; }
-  .dc-progress span { display: block; height: 100%; width: 40%; border-radius: inherit; background: linear-gradient(90deg,#1C8366,#F3C24C); transition: width .6s ease; }
+  .dc-progress span { display: block; height: 100%; width: 40%; border-radius: inherit; background: linear-gradient(90deg,#1C8366,#ffc531); transition: width .6s ease; }
   .dc-panel h3 { font-size: 24px; margin: 8px 0 4px; }
   .dc-panel .dc-sub { color: #68766E; font-size: 14px; margin: 0 0 12px; }
+  .dc-note { color: #68766E; font-size: 13px; margin-top: 12px; }
   button.dc-row { width: 100%; text-align: left; font: inherit; cursor: pointer; }
   .dc-tabs { position: absolute; z-index: 4; left: 14px; right: 14px; bottom: 13px; display: grid; grid-template-columns: repeat(4,1fr); gap: 5px;
     padding: 6px; border-radius: 22px; background: rgba(255,253,248,.94); border: 1px solid #E4DECF; box-shadow: 0 14px 34px rgba(20,50,40,.14); backdrop-filter: blur(10px); }
-  .dc-tab { min-height: 48px; border: 0; border-radius: 16px; background: transparent; color: #68766E; font: 800 11px/1.1 var(--body); cursor: pointer; }
-  .dc-tab[aria-selected="true"] { background: #0E4A3B; color: #fff; }
-  .dc-chip { position: absolute; z-index: 3; padding: 10px 13px; border-radius: 16px; background: #FFFDF8; color: #0A3A2E;
-    font: 800 13px/1.15 var(--body); box-shadow: 0 18px 38px rgba(0,0,0,.22); pointer-events: none; }
-  .dc-chip small { display: block; color: #68766E; font-size: 11px; font-weight: 700; }
-  .dc-chip-a { left: -4px; top: 118px; transform: translate3d(calc(var(--px,0) * -12px), calc(var(--py,0) * -8px), 70px) rotate(-5deg); }
-  .dc-chip-b { right: -2px; top: 300px; transform: translate3d(calc(var(--px,0) * 13px), calc(var(--py,0) * 9px), 80px) rotate(4deg); }
-  .dc-chip-c { left: 2px; bottom: 112px; transform: translate3d(calc(var(--px,0) * -9px), calc(var(--py,0) * 10px), 60px) rotate(3deg); }
-  .dc-controls { position: relative; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 22px; }
-  .dc-action { min-height: 48px; padding: 0 15px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28);
-    background: rgba(255,255,255,.10); color: #fff; font: 800 14px/1 var(--body); cursor: pointer; backdrop-filter: blur(8px);
-    transition: transform .15s ease, background .15s ease, opacity .15s ease; }
-  .dc-action:hover:not(:disabled) { background: rgba(255,255,255,.18); transform: translateY(-2px); }
-  .dc-action:disabled { opacity: .48; cursor: default; }
-  .dc-message { min-height: 24px; margin: 12px 0 0; text-align: center; color: #DDF2E8; font-size: 14px; font-weight: 700; }
-  .dc-example-note { margin: 2px 0 0; text-align: center; color: var(--muted-on-forest); font-size: 12.5px; }
+  .dc-tab { min-height: 48px; border: 0; border-radius: 16px; background: transparent; color: #68766E; font: 800 11px/1.1 var(--body); cursor: pointer; box-shadow: inset 0 -3px 0 transparent; }
+  .dc-tab[aria-selected="true"] { background: #0E4A3B; color: #fff; box-shadow: inset 0 -3px 0 #ffc531; }
+  .dc-chip { position: absolute; z-index: 3; padding: 11px 14px; border-radius: 16px; font: 800 13.5px/1.15 var(--body);
+    box-shadow: 0 18px 38px rgba(10,40,30,.22); pointer-events: none; animation: dc-float 5.5s ease-in-out infinite alternate; }
+  @keyframes dc-float { from { margin-top: 0; } to { margin-top: -8px; } }
+  .dc-chip-a { left: -6px; top: 118px; background: #ffc531; color: #2A2208; transform: translate3d(calc(var(--px,0) * -12px), calc(var(--py,0) * -8px), 70px) rotate(-3deg); }
+  .dc-chip-b { right: -4px; bottom: 118px; background: #0B2E23; color: #fff; transform: translate3d(calc(var(--px,0) * 13px), calc(var(--py,0) * 9px), 80px) rotate(2deg); }
+  .dc-chip-c { left: 0; bottom: 190px; background: #1C8366; color: #fff; opacity: 0; transition: opacity .3s ease;
+    transform: translate3d(calc(var(--px,0) * -9px), calc(var(--py,0) * 10px), 60px) rotate(-2deg); }
+  .dc-chip-c.show { opacity: 1; }
+  .dc-test { position: relative; z-index: 2; margin-top: clamp(52px,7vw,84px); text-align: center; }
+  .dc-test h2 { font-size: clamp(28px,4vw,44px); }
+  .dc-test > p { color: #40534A; max-width: 62ch; margin: 14px auto 28px; font-size: 17.5px; }
+  .dc-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .dc-action { min-height: 56px; padding: 0 24px; border-radius: 999px; border: 0; color: #fff;
+    font: 800 15.5px/1.15 var(--body); cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+  .dc-action:hover:not(:disabled) { transform: translateY(-2px); }
+  .dc-action:disabled { opacity: .55; cursor: default; }
+  .dc-action.red { background: #C94F42; box-shadow: 0 5px 0 #93362B, 0 16px 30px rgba(201,79,66,.28); }
+  .dc-action.green { background: #14745B; box-shadow: 0 5px 0 #0B4A39, 0 16px 30px rgba(20,116,91,.28); }
+  .dc-action.dark { background: #0B2E23; box-shadow: 0 5px 0 #05150F, 0 16px 30px rgba(10,40,30,.28); }
+  .dc-action.ghost { background: transparent; color: #0E4A3B; border: 2px solid #0E4A3B; box-shadow: none; }
+  .dc-message { min-height: 26px; margin: 20px 0 0; text-align: center; color: #0E4A3B; font-size: 15px; font-weight: 800; }
+  .dc-slider { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; color: #40534A; font-weight: 700; font-size: 15px; }
+  .dc-slider input[type="range"] { width: min(320px, 70vw); accent-color: #14745B; min-height: 44px; }
+  .dc-slider output { font-weight: 900; color: #0E4A3B; min-width: 76px; text-align: left; }
+  .dc-modules { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 30px; padding: 0; list-style: none; }
+  .dc-modules li { padding: 9px 15px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font: 800 13.5px/1 var(--body); color: #0E4A3B; box-shadow: var(--shadow); }
 
   section { padding-block: clamp(88px, 13vw, 160px); }
   .sec-head { max-width: 640px; margin-bottom: 64px; }
@@ -416,83 +440,85 @@
       Dá Conta
     </a>
     <div class="head-cta">
-      <a class="link-muted" href="#como">Como funciona</a>
+      <a class="link-muted" href="./?ver=entrada">Início</a>
+      <a class="link-muted" href="./calculadoras/">Calculadoras</a>
+      <a class="link-muted" href="./guias/">Guias</a>
       <a class="link-muted" href="#ferramentas">Ferramentas</a>
       <a class="link-muted" href="https://www.instagram.com/da_conta.49/" target="_blank" rel="noopener">Instagram @da_conta.49</a>
-      <a class="btn btn-sun btn-sm" href="./app/">Começar grátis</a>
+      <a class="btn btn-dark btn-sm" href="./app/">Abrir o app</a>
     </div>
   </div>
 </header>
 
 <section class="hero">
-  <div class="wrap hero-grid">
+  <div class="wrap">
+   <div class="hero-grid">
     <div>
-      <span class="eyebrow"><span class="dot"></span> Grátis · sem anúncios · sem cadastro</span>
-      <h1 aria-label="Você dá conta. A gente organiza."><span aria-hidden="true"><span class="word" style="--i:0">Você</span> <span class="word" style="--i:1">dá</span> <span class="word" style="--i:2">conta.</span><br><span class="word" style="--i:3">A</span> <span class="word" style="--i:4">gente</span> <span class="word" style="--i:5">organiza.</span></span></h1>
-      <p class="lead">Comece pela parte boa: saldo, contas, hábitos e tarefas organizados num lugar só. Escreva do jeito que fala, como <b>“gastei 45 no mercado”</b>, e veja a tela responder.</p>
+      <span class="eyebrow"><span class="dot"></span> Painel ao vivo · valores de exemplo</span>
+      <h1 aria-label="Comece pela parte boa: tudo organizado."><span aria-hidden="true"><span class="word" style="--i:0">Comece</span> <span class="word" style="--i:1">pela</span> <span class="word green" style="--i:2">parte</span> <span class="word green" style="--i:3">boa:</span> <span class="word" style="--i:4">tudo</span> <span class="word" style="--i:5">organizado.</span></span></h1>
+      <p class="lead">Dinheiro, contas, hábitos e tarefas — o resultado aparece antes da explicação. O celular ao lado acabou de se montar sozinho; agora arraste, toque nas telas e mexa nele você.</p>
       <div class="ctas">
-        <a class="btn btn-sun" href="./app/">Abrir o Dá Conta</a>
-        <span class="no-signup">Sem cadastro — abre e usa</span>
-        <a class="btn btn-on-forest" href="./calculadoras/">Ver calculadoras</a>
-        <a class="btn btn-on-forest" href="https://www.instagram.com/da_conta.49/" target="_blank" rel="noopener" aria-label="Instagram do Dá Conta, @da_conta.49 (abre em nova aba)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>Instagram @da_conta.49</a>
+        <a class="btn btn-dark" href="./app/">Abrir o Dá Conta</a>
+        <span class="no-signup"><span class="ckc" aria-hidden="true">✓</span>Sem cadastro — abre e usa</span>
+        <a class="btn btn-insta" href="https://www.instagram.com/da_conta.49/" target="_blank" rel="noopener" aria-label="Instagram do Dá Conta, @da_conta.49 (abre em nova aba)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>Instagram @da_conta.49</a>
       </div>
-      <p class="reassure">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="#F3C24C"/></svg>
-        Não precisa instalar nem criar conta: abre direto no navegador.
+      <p class="reassure">Grátis · Sem anúncios · Sem baixar nada
+        <span>Abre no celular e no computador, direto no navegador.</span>
       </p>
-      <ul class="trust-row">
-        <li>Funciona no celular e no PC</li>
-        <li>Seus dados ficam com você</li>
-        <li>Feito no Brasil</li>
-      </ul>
     </div>
 
     <div class="dc-stage" id="dc-stage">
-      <p class="dc-hint">Arraste o celular · toque nas telas</p>
-      <div class="dc-chip dc-chip-a" aria-hidden="true"><small>Conta da semana</small><span data-dc-bills-chip>R$ 455,00</span></div>
-      <div class="dc-chip dc-chip-b" aria-hidden="true"><small>Hábitos de hoje</small><span data-dc-habits-chip>2 de 5 feitos</span></div>
-      <div class="dc-chip dc-chip-c" aria-hidden="true"><small>Registro rápido</small>gastei 45 no mercado</div>
+      <p class="dc-hint">←→ Arraste o celular · toque nas telas</p>
+      <div class="dc-chip dc-chip-a" aria-hidden="true">+ R$ 3.200,00 entrou</div>
+      <div class="dc-chip dc-chip-b" aria-hidden="true">✓ Tudo organizado</div>
+      <div class="dc-chip dc-chip-c" id="dc-result-chip" aria-hidden="true"></div>
 
       <div class="dc-phone-wrap" id="dc-phone-wrap" tabindex="0" role="group" aria-label="Celular interativo de demonstração. Arraste para os lados para girar, use as setas do teclado ou toque nas abas internas.">
         <div class="dc-phone" id="dc-phone">
           <div class="dc-phone-shell">
             <div class="dc-notch" aria-hidden="true"></div>
             <div class="dc-screen">
-              <div class="dc-status" aria-hidden="true"><span>19:15</span><span>Dá Conta</span></div>
-              <div class="dc-app-head"><b id="dc-screen-title">Hoje</b><span class="dc-example">Exemplo</span></div>
+              <div class="dc-status" aria-hidden="true"><span>9:41</span><span>Dá Conta</span></div>
+              <div class="dc-app-head"><b id="dc-screen-title">Hoje no Dá Conta</b><span class="dc-example">Valores de exemplo</span></div>
 
               <div class="dc-panels">
                 <div class="dc-panel active" id="dc-panel-hoje" role="tabpanel" aria-label="Tela Hoje de exemplo">
-                  <div class="dc-balance">
+                  <div class="dc-balance" data-dc-balance-card>
                     <small>Saldo do mês</small>
                     <strong class="tnum" data-dc-balance>R$ 725,00</strong>
-                    <span>Dinheiro, contas e rotina sob controle.</span>
+                    <span>Entrou <span data-dc-income>R$ 3.200,00</span> · saiu <span data-dc-expenses>R$ 2.475,00</span></span>
                   </div>
                   <div class="dc-kpis">
-                    <div class="dc-kpi"><small>Contas da semana</small><b class="tnum" data-dc-bills>R$ 455,00</b></div>
-                    <div class="dc-kpi"><small>Hábitos de hoje</small><b data-dc-habits>2 de 5</b></div>
-                  </div>
-                  <div class="dc-chart" aria-label="Gráfico de exemplo de entradas e saídas do mês">
-                    <div class="dc-chart-head"><b>Entradas e saídas</b><span>este mês</span></div>
-                    <div class="dc-bar-row"><span>Entradas</span><div class="dc-track"><div class="dc-fill in" data-dc-bar-in></div></div><output data-dc-income>R$ 3.200,00</output></div>
-                    <div class="dc-bar-row"><span>Saídas</span><div class="dc-track"><div class="dc-fill out" data-dc-bar-out></div></div><output data-dc-expenses>R$ 2.475,00</output></div>
+                    <div class="dc-kpi red"><small>Contas da semana</small><b class="tnum" data-dc-bills>R$ 455,00</b></div>
+                    <div class="dc-kpi green"><small>Hábitos de hoje</small><b data-dc-habits>2 de 5</b></div>
                   </div>
                   <div class="dc-list" data-dc-habit-list="hoje"></div>
+                  <div class="dc-chart" aria-label="Gráfico de exemplo de entradas e saídas">
+                    <div class="dc-chart-head"><b>Entradas × saídas · <span data-dc-period-label>mês</span></b>
+                      <span class="dc-period" role="group" aria-label="Período do gráfico">
+                        <button type="button" data-dc-period="semana" aria-pressed="false">Semana</button>
+                        <button type="button" data-dc-period="mes" aria-pressed="true">Mês</button>
+                      </span>
+                    </div>
+                    <div class="dc-bars" id="dc-bars" aria-hidden="true"></div>
+                  </div>
                 </div>
 
                 <div class="dc-panel" id="dc-panel-financas" role="tabpanel" aria-label="Tela Finanças de exemplo" hidden>
                   <h3>Finanças</h3>
-                  <p class="dc-sub">Veja para onde o dinheiro foi, sem planilha.</p>
-                  <div class="dc-balance">
+                  <p class="dc-sub">Dezembro · valores de exemplo</p>
+                  <div class="dc-balance" data-dc-balance-card>
                     <small>Saldo do mês</small>
                     <strong class="tnum" data-dc-balance>R$ 725,00</strong>
-                    <span><span data-dc-income>R$ 3.200,00</span> entraram · <span data-dc-expenses>R$ 2.475,00</span> saíram</span>
+                    <span>Entrou <span data-dc-income>R$ 3.200,00</span> · saiu <span data-dc-expenses>R$ 2.475,00</span></span>
                   </div>
                   <div class="dc-list" id="dc-finance-list">
-                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Salário</span><small>Entrada do mês</small></span><span class="dc-value pos">+R$ 3.200,00</span></div>
-                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Aluguel</span><small>Conta fixa</small></span><span class="dc-value neg">−R$ 1.200,00</span></div>
-                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Mercado</span><small>Compras do mês</small></span><span class="dc-value neg">−R$ 640,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Salário do mês</span><small>Entrada do mês</small></span><span class="dc-value pos">+R$ 3.200,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Mercado da semana</span><small>Compras</small></span><span class="dc-value neg">−R$ 240,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Farmácia</span><small>Saúde</small></span><span class="dc-value neg">−R$ 89,00</span></div>
+                    <div class="dc-row"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Transporte</span><small>Deslocamento</small></span><span class="dc-value neg">−R$ 120,00</span></div>
                   </div>
+                  <p class="dc-note">Use os botões de teste abaixo do celular: cada gasto novo aparece aqui na hora.</p>
                 </div>
 
                 <div class="dc-panel" id="dc-panel-habitos" role="tabpanel" aria-label="Tela Hábitos de exemplo" hidden>
@@ -504,11 +530,11 @@
 
                 <div class="dc-panel" id="dc-panel-tarefas" role="tabpanel" aria-label="Tela Tarefas de exemplo" hidden>
                   <h3>Tarefas</h3>
-                  <p class="dc-sub">Toque numa tarefa para marcar como feita.</p>
+                  <p class="dc-sub"><strong id="dc-task-count">1 de 3 feitas</strong> · toque numa tarefa para marcar</p>
                   <div class="dc-list" id="dc-task-list">
-                    <button class="dc-row done" type="button" aria-pressed="true"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Revisar contas da semana</span><small>Hoje</small></span></button>
-                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Estudar 25 minutos</span><small>Depois do jantar</small></span></button>
-                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Preparar a mochila</span><small>Antes de dormir</small></span></button>
+                    <button class="dc-row done" type="button" aria-pressed="true"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Revisar as contas da semana</span><small>Hoje</small></span></button>
+                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Ligar para a operadora de internet</span><small>Hoje</small></span></button>
+                    <button class="dc-row" type="button" aria-pressed="false"><span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label">Separar os documentos de amanhã</span><small>Amanhã</small></span></button>
                   </div>
                 </div>
               </div>
@@ -523,15 +549,27 @@
           </div>
         </div>
       </div>
+    </div>
+   </div>
 
+    <div class="dc-test">
+      <h2>Teste com as suas mãos — o painel responde na hora</h2>
+      <p>Três toques e você sente o Dá Conta funcionando, sem cadastro e sem sair desta página. Olhe o celular enquanto testa — saldo, gráfico e a tela Finanças respondem juntos.</p>
       <div class="dc-controls" aria-label="Testar a demonstração">
-        <button class="dc-action" type="button" id="dc-expense">Registrar gasto · R$ 45</button>
-        <button class="dc-action" type="button" id="dc-habit">Marcar hábito</button>
-        <button class="dc-action" type="button" id="dc-pay">Pagar conta</button>
-        <button class="dc-action" type="button" id="dc-reset">Recomeçar</button>
+        <button class="dc-action red" type="button" id="dc-expense">Registrar gasto · R$ 45</button>
+        <button class="dc-action green" type="button" id="dc-habit">Marcar hábito: Ler 15 minutos</button>
+        <button class="dc-action dark" type="button" id="dc-pay">Pagar conta de luz · R$ 186</button>
+        <button class="dc-action ghost" type="button" id="dc-reset">Recomeçar</button>
       </div>
-      <p class="dc-message" id="dc-message" aria-live="polite">Mexa no celular e veja o Dá Conta responder.</p>
-      <p class="dc-example-note">Valores de exemplo, só para demonstração.</p>
+      <p class="dc-message" id="dc-message" aria-live="polite">Toque num botão e veja saldo, gráfico e hábitos se mexerem juntos.</p>
+      <div class="dc-slider">
+        <label for="dc-slider">Ou arraste: gasto no mercado</label>
+        <input type="range" id="dc-slider" min="0" max="200" step="5" value="0">
+        <output id="dc-slider-value" for="dc-slider">R$ 0</output>
+      </div>
+      <ul class="dc-modules" aria-label="O que tem no Dá Conta">
+        <li>Finanças</li><li>Contas</li><li>Hábitos &amp; Saúde</li><li>Tarefas</li><li>Anotações</li><li>32 calculadoras</li><li>12 guias</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -731,12 +769,16 @@
   const wrap = document.getElementById("dc-phone-wrap");
   const phone = document.getElementById("dc-phone");
   const message = document.getElementById("dc-message");
-  const habitNames = ["Beber água", "Treinar", "Ler 5 páginas", "Revisar gastos", "Dormir cedo"];
+  const habitNames = ["Beber água", "Creatina", "Ler 15 minutos", "Treino de hoje", "Duolingo"];
+  const habitDetails = ["manhã", "manhã", "hoje", "hoje", "hoje"];
   const billQueue = [
-    { label: "Energia", value: 180 },
-    { label: "Internet", value: 120 },
-    { label: "Água", value: 155 }
+    { label: "Conta de luz", value: 186 },
+    { label: "Internet", value: 119 },
+    { label: "Cartão", value: 150 }
   ];
+  let sliderValue = 0;
+  const resultChip = document.getElementById("dc-result-chip");
+  const showChip = (text) => { if (!resultChip) return; resultChip.textContent = text; resultChip.classList.add("show"); };
   const initial = () => ({ balance: 725, income: 3200, expenses: 2475, bills: 455, habitsDone: 2, billIndex: 0 });
   let state = initial();
   let displayedBalance = reduce ? state.balance : 0;
@@ -748,7 +790,8 @@
       const row = document.createElement("div");
       row.className = "dc-row";
       row.dataset.habitIndex = String(index);
-      row.innerHTML = '<span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label"></span><small>Exemplo de hoje</small></span>';
+      row.innerHTML = '<span class="dc-check" aria-hidden="true">✓</span><span><span class="dc-row-label"></span><small></small></span>';
+      row.querySelector("small").textContent = habitDetails[index];
       row.querySelector(".dc-row-label").textContent = name;
       list.appendChild(row);
     });
@@ -772,24 +815,63 @@
   };
 
   const render = (animate = true) => {
-    if (animate) animateBalance(state.balance);
-    else { displayedBalance = state.balance; setText("[data-dc-balance]", fmt(state.balance)); }
+    const effBalance = state.balance - sliderValue;
+    const effExpenses = state.expenses + sliderValue;
+    if (animate) animateBalance(effBalance);
+    else { displayedBalance = effBalance; setText("[data-dc-balance]", fmt(effBalance)); }
     setText("[data-dc-income]", fmt(state.income));
-    setText("[data-dc-expenses]", fmt(state.expenses));
+    setText("[data-dc-expenses]", fmt(effExpenses));
     setText("[data-dc-bills]", fmt(state.bills));
     setText("[data-dc-bills-chip]", fmt(state.bills));
     setText("[data-dc-habits]", state.habitsDone + " de 5");
     setText("[data-dc-habits-chip]", state.habitsDone + " de 5 feitos");
     document.querySelectorAll("[data-dc-progress]").forEach((el) => { el.style.width = (state.habitsDone / 5 * 100) + "%"; });
-    const max = Math.max(state.income, state.expenses, 1);
-    document.querySelectorAll("[data-dc-bar-in]").forEach((el) => { el.style.width = (state.income / max * 100) + "%"; });
-    document.querySelectorAll("[data-dc-bar-out]").forEach((el) => { el.style.width = (state.expenses / max * 100) + "%"; });
+    document.querySelectorAll("[data-dc-balance-card]").forEach((el) => { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); });
     document.querySelectorAll("[data-habit-index]").forEach((row) => {
       row.classList.toggle("done", Number(row.dataset.habitIndex) < state.habitsDone);
     });
-    document.getElementById("dc-habit").disabled = state.habitsDone >= 5;
-    document.getElementById("dc-pay").disabled = state.billIndex >= billQueue.length;
+    const habitBtn = document.getElementById("dc-habit");
+    habitBtn.disabled = state.habitsDone >= 5;
+    habitBtn.textContent = state.habitsDone >= 5 ? "Hábitos de hoje completos ✓" : "Marcar hábito: " + habitNames[state.habitsDone];
+    const payBtn = document.getElementById("dc-pay");
+    payBtn.disabled = state.billIndex >= billQueue.length;
+    if (state.billIndex >= billQueue.length) payBtn.textContent = "Contas da semana pagas ✓";
+    else { const b = billQueue[state.billIndex]; payBtn.textContent = "Pagar " + b.label.toLowerCase() + " · " + fmt(b.value).replace(",00", ""); }
   };
+
+  const barData = {
+    mes: [[62,44],[70,52],[58,40],[76,58],[68,50],[82,64]],
+    semana: [[48,34],[56,42],[44,30],[64,46],[52,38],[70,54]]
+  };
+  let barPeriod = "mes";
+  let outBoost = 0;
+  const barsEl = document.getElementById("dc-bars");
+  const drawBars = (stagger = false) => {
+    if (!barsEl) return;
+    barsEl.innerHTML = "";
+    barData[barPeriod].forEach((pair, i) => {
+      const wrapPair = document.createElement("div"); wrapPair.className = "dc-pair";
+      const bin = document.createElement("div"); bin.className = "dc-bar in";
+      const bout = document.createElement("div"); bout.className = "dc-bar out";
+      if (i === barData[barPeriod].length - 1) bout.id = "dc-last-out";
+      wrapPair.append(bin, bout); barsEl.appendChild(wrapPair);
+      const apply = () => { bin.style.height = pair[0] + "%"; bout.style.height = Math.min(100, pair[1] + (i === barData[barPeriod].length - 1 ? outBoost : 0)) + "%"; };
+      if (stagger && !reduce) window.setTimeout(apply, i * 55); else requestAnimationFrame(apply);
+    });
+  };
+  const growLastOut = () => {
+    outBoost += 5;
+    const last = document.getElementById("dc-last-out");
+    if (last) { last.style.height = Math.min(100, barData[barPeriod].at(-1)[1] + outBoost) + "%"; last.classList.add("glow"); window.setTimeout(() => last.classList.remove("glow"), 900); }
+  };
+  document.querySelectorAll("[data-dc-period]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      barPeriod = btn.dataset.dcPeriod;
+      document.querySelectorAll("[data-dc-period]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      setText("[data-dc-period-label]", barPeriod === "mes" ? "mês" : "semana");
+      drawBars(true);
+    });
+  });
 
   const addFinanceRow = (label, detail, value) => {
     const list = document.getElementById("dc-finance-list");
@@ -802,14 +884,16 @@
     row.querySelector("small").textContent = detail;
     row.querySelector(".dc-value").textContent = "−" + fmt(value);
     list.prepend(row);
-    while (list.children.length > 5) list.lastElementChild.remove();
+    while (list.children.length > 6) list.lastElementChild.remove();
   };
 
   document.getElementById("dc-expense").addEventListener("click", () => {
     state.balance -= 45;
     state.expenses += 45;
-    addFinanceRow("Mercado", "Registrado agora", 45);
-    message.textContent = "Gasto de R$ 45,00 registrado. Saldo e gráfico atualizados.";
+    addFinanceRow("Mercado", "gasto rápido", 45);
+    growLastOut();
+    showChip("Gasto de R$ 45 registrado");
+    message.textContent = "Gasto registrado: o saldo caiu para " + fmt(state.balance - sliderValue) + " e a barra de saídas cresceu.";
     render(true);
   });
 
@@ -817,6 +901,7 @@
     if (state.habitsDone >= 5) return;
     const name = habitNames[state.habitsDone];
     state.habitsDone += 1;
+    showChip("✓ " + name + " feito");
     message.textContent = "Hábito marcado: " + name + ". Agora são " + state.habitsDone + " de 5.";
     render(false);
   });
@@ -828,19 +913,35 @@
     state.balance -= bill.value;
     state.expenses += bill.value;
     state.bills -= bill.value;
-    addFinanceRow(bill.label, "Conta paga agora", bill.value);
-    message.textContent = bill.label + " paga: " + fmt(bill.value) + ". Contas da semana atualizadas.";
+    addFinanceRow(bill.label, "paga", bill.value);
+    growLastOut();
+    showChip("✓ " + bill.label + " paga");
+    message.textContent = bill.label + " paga: " + fmt(bill.value) + ". Restam " + fmt(state.bills) + " nas contas da semana.";
     render(true);
   });
 
   document.getElementById("dc-reset").addEventListener("click", () => {
     state = initial();
+    sliderValue = 0; outBoost = 0;
+    const slider = document.getElementById("dc-slider");
+    if (slider) slider.value = "0";
+    const sliderOut = document.getElementById("dc-slider-value");
+    if (sliderOut) sliderOut.textContent = "R$ 0";
+    if (resultChip) resultChip.classList.remove("show");
     document.querySelectorAll("[data-dc-dynamic]").forEach((el) => el.remove());
-    message.textContent = "Demonstração recomeçada. Mexa no celular de novo.";
+    drawBars(true);
+    message.textContent = "Toque num botão e veja saldo, gráfico e hábitos se mexerem juntos.";
     render(true);
   });
 
-  const titles = { hoje: "Hoje", financas: "Finanças", habitos: "Hábitos", tarefas: "Tarefas" };
+  const sliderEl = document.getElementById("dc-slider");
+  if (sliderEl) sliderEl.addEventListener("input", () => {
+    sliderValue = Number(sliderEl.value);
+    document.getElementById("dc-slider-value").textContent = fmt(sliderValue).replace(",00", "");
+    render(false);
+  });
+
+  const titles = { hoje: "Hoje no Dá Conta", financas: "Finanças", habitos: "Hábitos", tarefas: "Tarefas" };
   document.querySelectorAll("[data-dc-tab]").forEach((tab) => {
     tab.addEventListener("click", () => {
       const key = tab.dataset.dcTab;
@@ -858,11 +959,14 @@
     task.addEventListener("click", () => {
       const done = task.classList.toggle("done");
       task.setAttribute("aria-pressed", String(done));
+      const total = document.querySelectorAll("#dc-task-list .dc-row").length;
+      const doneCount = document.querySelectorAll("#dc-task-list .dc-row.done").length;
+      document.getElementById("dc-task-count").textContent = doneCount + " de " + total + " feitas";
       message.textContent = done ? "Tarefa marcada como feita." : "Tarefa reaberta.";
     });
   });
 
-  const rest = { x: 4, y: -8 };
+  const rest = { x: 3, y: -7 };
   let rot = { ...rest };
   let velocity = 0;
   let dragging = false;
@@ -874,8 +978,8 @@
     if (!stage || !phone) return;
     stage.style.setProperty("--rx", rot.x.toFixed(2) + "deg");
     stage.style.setProperty("--ry", rot.y.toFixed(2) + "deg");
-    stage.style.setProperty("--px", (rot.y / 22).toFixed(3));
-    stage.style.setProperty("--py", (rot.x / 14).toFixed(3));
+    stage.style.setProperty("--px", (rot.y / 20).toFixed(3));
+    stage.style.setProperty("--py", (rot.x / 13).toFixed(3));
     stage.style.setProperty("--mx", (50 + rot.y * 1.7) + "%");
     stage.style.setProperty("--my", (24 - rot.x * 1.4) + "%");
   };
@@ -884,9 +988,9 @@
     if (reduce) { rot = { ...rest }; applyRotation(); return; }
     const step = () => {
       rot.y += velocity;
-      velocity *= 0.92;
-      rot.x += (rest.x - rot.x) * 0.10;
-      rot.y += (rest.y - rot.y) * 0.075;
+      velocity *= 0.93;
+      rot.x += (rest.x - rot.x) * 0.09;
+      rot.y += (rest.y - rot.y) * 0.09;
       applyRotation();
       if (Math.abs(velocity) > 0.02 || Math.abs(rot.y - rest.y) > 0.08 || Math.abs(rot.x - rest.x) > 0.08) {
         motionFrame = requestAnimationFrame(step);
@@ -910,17 +1014,17 @@
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
       if (!decided) {
-        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { dragging = false; settle(); return; }
-        if (Math.abs(dx) < 7) return;
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { dragging = false; settle(); return; }
+        if (Math.abs(dx) < 8) return;
         decided = true;
         try { wrap.setPointerCapture(event.pointerId); } catch (e) {}
       }
       event.preventDefault();
-      rot.y = Math.max(-24, Math.min(24, startRot.y + dx * 0.16));
-      rot.x = Math.max(-10, Math.min(16, startRot.x - dy * 0.045));
+      rot.y = Math.max(-20, Math.min(20, startRot.y + dx * 0.28));
+      rot.x = Math.max(-13, Math.min(13, startRot.x - dy * 0.18));
       const now = performance.now();
       const dt = Math.max(8, now - lastTime);
-      velocity = ((event.clientX - lastX) / dt) * 1.35;
+      velocity = Math.max(-2.4, Math.min(2.4, ((event.clientX - lastX) / dt) * 1.35));
       lastX = event.clientX; lastTime = now;
       applyRotation();
     });
@@ -930,7 +1034,7 @@
     wrap.addEventListener("keydown", (event) => {
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
-        rot.y = Math.max(-24, Math.min(24, rot.y + (event.key === "ArrowRight" ? 6 : -6)));
+        rot.y = Math.max(-20, Math.min(20, rot.y + (event.key === "ArrowRight" ? 6 : -6)));
         applyRotation(); settle();
       }
       if (event.key === "Home") { event.preventDefault(); rot = { ...rest }; applyRotation(); }
@@ -938,6 +1042,7 @@
   }
 
   applyRotation();
+  drawBars(false);
   if (reduce) {
     document.querySelectorAll(".hero h1 .word").forEach((word) => { word.style.opacity = "1"; word.style.transform = "none"; word.style.animation = "none"; });
     render(false);
@@ -945,15 +1050,15 @@
     render(false);
     displayedBalance = 0;
     setText("[data-dc-balance]", fmt(0));
-    document.querySelectorAll("[data-dc-bar-in], [data-dc-bar-out]").forEach((el) => { el.style.width = "0"; });
+    document.querySelectorAll(".dc-bar").forEach((el) => { el.style.height = "0"; });
     document.querySelectorAll("[data-habit-index]").forEach((row) => row.classList.remove("done"));
-    window.setTimeout(() => animateBalance(state.balance), 260);
-    window.setTimeout(() => render(false), 520);
-    window.setTimeout(() => {
+    window.setTimeout(() => animateBalance(state.balance), 250);
+    window.setTimeout(() => drawBars(true), 420);
+    [1000, 1300].forEach((delay, i) => window.setTimeout(() => {
       document.querySelectorAll("[data-habit-index]").forEach((row) => {
-        row.classList.toggle("done", Number(row.dataset.habitIndex) < state.habitsDone);
+        if (Number(row.dataset.habitIndex) === i) row.classList.add("done");
       });
-    }, 980);
+    }, delay));
   }
 
   const els = document.querySelectorAll(".reveal");
