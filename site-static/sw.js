@@ -1,7 +1,7 @@
 // Dá Conta: funciona offline. Páginas: rede primeiro; sem internet, usa a última cópia salva daquela página.
 // Os arquivos com hash do app (JS, CSS, fonte, imagens e sons) entram no precache:
 // o finish-site.mjs troca o marcador abaixo pela lista gerada no build.
-const CACHE = "nyvo-v58";
+const CACHE = "nyvo-v59";
 const APP_ROUTES = ["finance", "notes", "habits", "tasks", "settings", "onboarding", "login", "reminders", "support", "plans", "insights", "more", "planilha", "ferramentas", "oauth/callback"];
 const APP_ASSETS = /*__APP_ASSETS__*/[];
 const SHELL = ["./", "./app/", ...APP_ROUTES.map((r) => `./app/${r}/`), ...APP_ASSETS, "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./privacidade.html"];

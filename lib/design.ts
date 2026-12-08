@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 // creme e amarelo sol. Cor forte só onde significa ação ou estado; nada de brilho gratuito.
 // Os nomes green/blue continuam por compatibilidade: green = cor principal, blue = cor de apoio.
 const BASE = {
-  paper: "#F6F3EA",
+  paper: "#E9E6DE",
   surface: "#FFFFFF",
   surfaceRaised: "#FFFDF8",
   ink: "#16241D",
@@ -33,7 +33,11 @@ const BASE = {
   coralSoft: "#F9ECE7",
   amber: "#C89A3C",
   amberSoft: "#F7F0DF",
-  line: "#E3DED0",
+  line: "#D8D2C4",
+  // Palco (redesign 08/12/2026 noite): grafite quente, sem brilho, para a cena do dia e o dock.
+  stage: "#15181D",
+  stageSoft: "#22262E",
+  stageLine: "#343A44",
   shadow: "#20302A",
   danger: "#B94B42",
   dangerSoft: "#FBECE9",

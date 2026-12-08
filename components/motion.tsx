@@ -89,15 +89,15 @@ export function ScreenEnter({ trigger, children, style }: { trigger: string; chi
     prev.current = trigger;
     if (reduceMotion) { v.setValue(1); return; }
     v.setValue(0);
-    const anim = Animated.timing(v, { toValue: 1, duration: 380, easing: EASE, useNativeDriver: native });
+    const anim = Animated.timing(v, { toValue: 1, duration: 430, easing: EASE, useNativeDriver: native });
     anim.start();
     return () => anim.stop();
   }, [trigger, v]);
   const d = dir.current;
-  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [34 * d, 0] });
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
-  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] });
-  const rotateY = v.interpolate({ inputRange: [0, 1], outputRange: [`${3.5 * d}deg`, "0deg"] });
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [58 * d, 0] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+  const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.955, 1] });
+  const rotateY = v.interpolate({ inputRange: [0, 1], outputRange: [`${7 * d}deg`, "0deg"] });
   return <Animated.View style={[style, { opacity: v, transform: [{ perspective: 1100 }, { translateX }, { translateY }, { rotateY }, { scale }] }]}>{children}</Animated.View>;
 }
 

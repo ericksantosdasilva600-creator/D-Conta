@@ -77,7 +77,7 @@ export default function TabLayout() {
   const tabIcon = (name: Icon, pillar: Pillar, forceActive?: boolean) => function TabBarIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
     return <TabIcon name={name} pillar={pillar} color={color} on={focused || !!forceActive} />;
   };
-  const tabs = <Tabs screenOptions={{
+  const tabs = <Tabs tabBar={(props: any) => desktop ? null : <DarkDock {...props} inMore={inMore} bottomPadding={bottomPadding} />} screenOptions={{
     tabBarInactiveTintColor: C.muted,
     headerShown: false,
     tabBarButton: HapticTab,
@@ -104,7 +104,7 @@ export default function TabLayout() {
   const showFab = pathname === "/" || pathname === "/finance";
   const overlay = <>
     {showFab ? <View style={{ position: "absolute", right: 18, bottom: desktop ? 28 : 92 + bottomPadding }}><Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ pressed }) => [fabStyle, { position: "relative", right: 0, opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.9 : 1 }, { rotate: pressed ? "45deg" : "0deg" }] }]}>
-      <MaterialCommunityIcons name="plus" size={28} color="#FFFFFF" />
+      <MaterialCommunityIcons name="plus" size={28} color="#15181D" />
     </Pressable></View> : null}
     <AppTour />
     <AssistantSearch visible={searchOpen} onClose={() => setSearchOpen(false)} />
@@ -135,11 +135,11 @@ export default function TabLayout() {
             const active = isActive(t.path, pathname) && (t.section ? searchParams.section === t.section : !(t.path === "/finance" || t.path === "/tasks") || !searchParams.section);
             const pillar = PILLARS[t.pillar];
             return <Pressable key={t.label} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push((t.section ? { pathname: t.path, params: { section: t.section } } : t.path) as never)}
-              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.greenSoft } : hovered ? { backgroundColor: C.greenSoft } : null]}>
-              <Pop active={active}><View style={[sidebarIcon, { backgroundColor: active ? C.surface : "#EFECE1" }]}>
-                <MaterialCommunityIcons name={t.icon} size={19} color={active ? C.greenDark : C.muted} />
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.sun } : hovered ? { backgroundColor: C.stageSoft } : null]}>
+              <Pop active={active}><View style={[sidebarIcon, { backgroundColor: active ? "rgba(21,24,29,0.14)" : C.stageSoft }]}>
+                <MaterialCommunityIcons name={t.icon} size={19} color={active ? C.stage : "rgba(255,255,255,0.72)"} />
               </View></Pop>
-              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.greenDark, fontWeight: "800" } : null]}>{t.label}</Text>
+              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.stage, fontWeight: "800" } : null]}>{t.label}</Text>
               {active ? <View style={[sidebarDot, { backgroundColor: C.sun }]} /> : null}
             </Pressable>;
           })}
@@ -149,21 +149,21 @@ export default function TabLayout() {
           {UTILITY_LINKS.map((u) => {
             const active = isActive(u.path, pathname);
             return <Pressable key={u.path} accessibilityRole="link" accessibilityLabel={u.label} aria-current={active ? "page" : undefined} onPress={() => router.push(u.path as never)}
-              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.greenSoft } : hovered ? { backgroundColor: C.greenSoft } : null]}>
-              <View style={[sidebarIcon, { backgroundColor: active ? C.surface : "#EFECE1" }]}>
-                <MaterialCommunityIcons name={u.icon} size={19} color={active ? C.greenDark : C.muted} />
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.sun } : hovered ? { backgroundColor: C.stageSoft } : null]}>
+              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(21,24,29,0.14)" : C.stageSoft }]}>
+                <MaterialCommunityIcons name={u.icon} size={19} color={active ? C.stage : "rgba(255,255,255,0.72)"} />
               </View>
-              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.greenDark, fontWeight: "800" } : null]}>{u.label}</Text>
+              <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: C.stage, fontWeight: "800" } : null]}>{u.label}</Text>
             </Pressable>;
           })}
         </View>
       </ScrollView>
       <View style={sidebarFooter}>
-        <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 11.5, lineHeight: 16 }}>4 áreas em um app só: finanças, hábitos e saúde, tarefas e estudos, organização pessoal.</Text>
+        <Text style={{ color: "rgba(255,255,255,0.55)", fontFamily: SANS, fontSize: 11.5, lineHeight: 16 }}>4 áreas em um app só: finanças, hábitos e saúde, tarefas e estudos, organização pessoal.</Text>
         <CloudSyncBadge />
         <Pressable onPress={() => updateData((c) => ({ ...c, themeMode: dark ? "light" : "dark", darkMode: !dark }))} accessibilityRole="switch" accessibilityState={{ checked: dark }} accessibilityLabel="Modo escuro"
-          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarTheme, hovered ? { backgroundColor: C.greenSoft } : null]}>
-          <MaterialCommunityIcons name={dark ? "weather-sunny" : "weather-night"} size={18} color={C.muted} />
+          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarTheme, hovered ? { backgroundColor: C.stageSoft } : null]}>
+          <MaterialCommunityIcons name={dark ? "weather-sunny" : "weather-night"} size={18} color="rgba(255,255,255,0.72)" />
           <Text style={sidebarThemeText}>{dark ? "Modo claro" : "Modo escuro"}</Text>
         </Pressable>
       </View>
@@ -180,6 +180,36 @@ function TabIcon({ name, pillar, color, on }: { name: Icon; pillar: Pillar; colo
       <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? C.greenDark : color} />
     </Animated.View>
   </View>;
+}
+
+
+const DOCK_ITEMS: { name: string; label: string; icon: Icon }[] = [
+  { name: "index", label: "Visão geral", icon: "white-balance-sunny" },
+  { name: "finance", label: "Financeiro", icon: "wallet-outline" },
+  { name: "habits", label: "Hábitos", icon: "heart-outline" },
+  { name: "tasks", label: "Tarefas", icon: "checkbox-marked-circle-outline" },
+  { name: "more", label: "Mais", icon: "dots-horizontal-circle-outline" },
+];
+/** Dock escuro que morfa: a aba ativa vira pílula amarela com nome; as outras ficam só ícone. */
+function DarkDock({ state, navigation, inMore, bottomPadding }: any) {
+  const current = state.routes[state.index]?.name as string;
+  const activeName = DOCK_ITEMS.some((i) => i.name === current) ? current : inMore ? "more" : current;
+  return (
+    <View style={{ position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), height: 68, borderRadius: 26, backgroundColor: C.stage, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 4, shadowColor: "#000000", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
+      {DOCK_ITEMS.map((item) => {
+        const active = item.name === activeName;
+        return (
+          <Pressable key={item.name} accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={item.label}
+            onPress={() => { const route = state.routes.find((r: any) => r.name === item.name); const event = navigation.emit({ type: "tabPress", target: route?.key, canPreventDefault: true }); if (!active && !event.defaultPrevented) navigation.navigate(item.name); }}
+            style={({ pressed }: { pressed: boolean }) => [{ flex: active ? 2.1 : 1, height: 52, borderRadius: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: active ? C.sun : "transparent", transform: [{ scale: pressed ? 0.93 : 1 }] },
+              Platform.OS === "web" ? ({ transitionProperty: "flex, background-color, transform", transitionDuration: "340ms", transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" } as object) : null]}>
+            <MaterialCommunityIcons name={(active ? item.icon.replace("-outline", "") : item.icon) as Icon} size={23} color={active ? C.stage : "rgba(255,255,255,0.72)"} />
+            {active ? <Text numberOfLines={1} style={{ color: C.stage, fontFamily: SANS, fontSize: 12.5, fontWeight: "800" }}>{item.label}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 function StorageRecoveryScreen({ message, onRetry, onRecover }: { message: string | null; onRetry: () => Promise<void>; onRecover: (() => Promise<void>) | null }) {
@@ -210,19 +240,19 @@ function StorageRecoveryScreen({ message, onRetry, onRecover }: { message: strin
 }
 
 const desktopShell = { flex: 1, flexDirection: "row" as const, backgroundColor: C.paper };
-const sidebar = { width: 248, backgroundColor: C.surface, borderRightWidth: 1, borderRightColor: C.line, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, overflow: "hidden" as const };
+const sidebar = { width: 248, backgroundColor: C.stage, borderRightWidth: 0, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, overflow: "hidden" as const };
 const sidebarBrand = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 4, marginBottom: 22 };
-const brandName = { color: C.ink, fontFamily: SANS, fontSize: 22, lineHeight: 26, fontWeight: "800" as const, letterSpacing: -0.55 };
-const brandTagline = { color: C.muted, fontFamily: SANS, fontSize: 11.5, lineHeight: 16, marginTop: 2 };
+const brandName = { color: "#FFFFFF", fontFamily: SANS, fontSize: 22, lineHeight: 26, fontWeight: "800" as const, letterSpacing: -0.55 };
+const brandTagline = { color: "rgba(255,255,255,0.62)", fontFamily: SANS, fontSize: 11.5, lineHeight: 16, marginTop: 2 };
 const sidebarQuick = { minHeight: 50, borderRadius: 16, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, marginBottom: 24, cursor: "pointer" as const, shadowColor: "#000000", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 7 } };
 const sidebarQuickText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 14, fontWeight: "800" as const };
 const sidebarScroll = { paddingBottom: 18 };
-const sidebarSection = { color: C.muted, fontFamily: SANS, fontSize: 10.5, fontWeight: "800" as const, letterSpacing: 1.35, paddingHorizontal: 10, marginBottom: 8 };
+const sidebarSection = { color: "rgba(255,255,255,0.45)", fontFamily: SANS, fontSize: 10.5, fontWeight: "800" as const, letterSpacing: 1.35, paddingHorizontal: 10, marginBottom: 8 };
 const sidebarItem = { minHeight: 48, borderRadius: 15, paddingHorizontal: 9, flexDirection: "row" as const, alignItems: "center" as const, gap: 11, cursor: "pointer" as const };
 const sidebarIcon = { width: 34, height: 34, borderRadius: 12, alignItems: "center" as const, justifyContent: "center" as const };
-const sidebarLabel = { flex: 1, minWidth: 0, color: C.inkSoft, fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
+const sidebarLabel = { flex: 1, minWidth: 0, color: "rgba(255,255,255,0.78)", fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
 const sidebarDot = { width: 7, height: 7, borderRadius: 4 };
-const sidebarFooter = { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14, gap: 10 };
+const sidebarFooter = { borderTopWidth: 1, borderTopColor: C.stageLine, paddingTop: 14, gap: 10 };
 const sidebarTheme = { minHeight: 42, borderRadius: 13, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 9, cursor: "pointer" as const };
-const sidebarThemeText = { color: C.inkSoft, fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
-const fabStyle = { position: "absolute" as const, right: 18, width: 60, height: 60, borderRadius: 20, backgroundColor: C.green, alignItems: "center" as const, justifyContent: "center" as const, shadowColor: C.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 7 };
+const sidebarThemeText = { color: "rgba(255,255,255,0.78)", fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
+const fabStyle = { position: "absolute" as const, right: 18, width: 60, height: 60, borderRadius: 20, backgroundColor: C.sun, alignItems: "center" as const, justifyContent: "center" as const, shadowColor: C.shadow, shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 7 };

@@ -1,9 +1,9 @@
 import { habitStreak } from "@/lib/habit-streak";
-import React, { useState } from "react";
-import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from "react-native";
+import React, { useRef, useState } from "react";
+import { Animated, Easing, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { AppModal, Card, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner } from "@/components/app-ui";
+import { AppModal, BrandMark, Card, IconButton, OfflineBanner, Page, PrimaryButton, SearchContext, SectionTitle, StorageBanner } from "@/components/app-ui";
 import { useAppData, type RecurringBill } from "@/lib/app-data";
 import { PhraseCapture, QuickAddModal } from "@/components/QuickAdd";
 import { OverdueBanner, SecondBrainModal } from "@/components/SecondBrain";
@@ -164,47 +164,71 @@ export function DashboardScreen() {
     return { icon: "check-circle-outline", title: "Dia em ordem", detail: "Nada vencendo nem pendente por aqui.", action: "Registrar algo", go: () => setQuickOpen(true) };
   })();
 
+  const openSearch = React.useContext(SearchContext);
+  const [scene, setScene] = useState(0);
+  const sceneRef = useRef<ScrollView>(null);
+  const sceneW = Math.min(width - 40, 600) * 0.88;
+  const goScene = (i: number) => { setScene(i); sceneRef.current?.scrollTo({ x: i * (sceneW + 12), animated: true }); };
+  const spentPct = monthIncome > 0 ? Math.min(1, monthExpense / monthIncome) : 0;
+
   return (
     <Page>
-      <Header eyebrow={`VISÃO GERAL · ${dateLabel.toUpperCase()}`} title={data.profile.name ? greeting(data.profile.name, now) : "Seu dia em um lugar só"} subtitle="Saldo, contas, hábitos e tarefas — o resumo do seu dia, sem complicar." right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 11 }}>
+        <BrandMark size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={topBrand}>Dá Conta</Text>
+          <Text numberOfLines={1} style={topDate}>{dateLabel}</Text>
+        </View>
+        {openSearch ? <IconButton name="magnify" label="Buscar e perguntar ao assistente" onPress={openSearch} /> : null}
+        <IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />
+      </View>
       <OfflineBanner />
       <StorageBanner />
-      {hasDemoData(data) ? <Pressable onPress={() => { updateData((c) => removeDemoData(c)); showToast("Dados de exemplo removidos."); }} accessibilityRole="button" style={demoBanner}><MaterialCommunityIcons name="flask-outline" size={18} color="#80611E" /><Text style={{ flex: 1, color: "#80611E", fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Você está vendo dados de exemplo. Toque para remover e começar com os seus.</Text></Pressable> : null}
+      <Rise delay={0}><View style={{ marginTop: 6 }}>
+        <View pointerEvents="none" style={[stageLayer, { backgroundColor: C.sun, transform: [{ rotate: "-2.2deg" }, { translateY: 10 }] }]} />
+        <View pointerEvents="none" style={[stageLayer, { backgroundColor: "#2E7D74", transform: [{ rotate: "1.6deg" }, { translateY: 5 }] }]} />
+        <View style={stage}>
+          <Text style={stageEyebrow}>AGORA · {priority.detail.toUpperCase()}</Text>
+          <Text style={stageTitle}>{priority.title}</Text>
+          <View style={stageDivider} />
+          <Pressable onPress={() => router.push("/finance")} accessibilityRole="button" accessibilityLabel={`Saldo do mês: ${hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "sem registros"}. Abrir Financeiro`} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={stageLabel}>SALDO DO MÊS</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={stageBalance}>{hasMoneyThisMonth ? <CountUp value={monthlyBalance} format={(n) => money(n, data.currency)} /> : "Sem registros"}</Text>
+          </Pressable>
+          <View style={{ flexDirection: "row", gap: 18 }}>
+            <Text style={stageTicker}>↑ <Text style={{ color: "#7BD8A8", fontWeight: "800" }}>{money(monthIncome, data.currency)}</Text> entrou</Text>
+            <Text style={stageTicker}>↓ <Text style={{ color: "#F0A08E", fontWeight: "800" }}>{money(monthExpense, data.currency)}</Text> saiu</Text>
+          </View>
+          <View style={stageTrack}><View style={[stageFill, { width: `${Math.round(spentPct * 100)}%` }]} /></View>
+          <Text style={stageHint}>{monthIncome > 0 ? `${Math.round(spentPct * 100)}% do que entrou já saiu` : "Registre a primeira entrada para ver o ritmo do mês"}</Text>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
+            <Pressable onPress={priority.go} accessibilityRole="button" accessibilityLabel={`Prioridade de hoje: ${priority.title}`} style={({ pressed }) => [stageCta, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+              <MaterialCommunityIcons name={priority.icon as never} size={19} color={C.stage} />
+              <Text style={stageCtaText}>{priority.action}</Text>
+            </Pressable>
+            <Pressable onPress={() => setQuickOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Registro rápido" style={({ pressed }) => [stageGhost, { transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+              <MaterialCommunityIcons name="cash-plus" size={19} color="#FFFFFF" />
+              <Text style={stageGhostText}>Registrar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View></Rise>
+      {hasDemoData(data) ? <Pressable onPress={() => { updateData((c) => removeDemoData(c)); showToast("Dados de exemplo removidos."); }} accessibilityRole="button" style={demoBanner}><MaterialCommunityIcons name="flask-outline" size={16} color="#80611E" /><Text style={{ flex: 1, color: "#80611E", fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Dados de exemplo — toque para remover e usar os seus.</Text><MaterialCommunityIcons name="close" size={16} color="#80611E" /></Pressable> : null}
       {showAccountNudge ? <View style={nudge}>
-        <MaterialCommunityIcons name="cloud-upload-outline" size={20} color={C.blueDark} />
-        <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ color: C.ink, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>Não perca seus dados</Text>
-          <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 17 }}>Crie uma conta grátis e seus registros ficam salvos mesmo se trocar de celular ou limpar o navegador.</Text>
-          <View style={{ flexDirection: "row", gap: 14 }}>
-            <Pressable onPress={() => router.push("/settings")} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>Criar conta</Text></Pressable>
-            <Pressable onPress={() => { writeFlag("nyvo.account-nudge", "dismissed"); setAccountNudgeHidden(true); showToast("Tudo bem. Dá para criar a conta quando quiser em Configurações."); }} accessibilityRole="button"><Text style={{ color: C.muted, fontFamily: SANS, fontSize: 13, fontWeight: "700" }}>Agora não</Text></Pressable>
-          </View>
-        </View>
+        <MaterialCommunityIcons name="cloud-upload-outline" size={18} color={C.blueDark} />
+        <Text style={{ flex: 1, color: C.ink, fontFamily: SANS, fontSize: 12.5, lineHeight: 17 }}><Text style={{ fontWeight: "800" }}>Não perca seus dados.</Text> Conta grátis salva tudo se trocar de celular.</Text>
+        <Pressable onPress={() => router.push("/settings")} accessibilityRole="button" hitSlop={8}><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>Criar</Text></Pressable>
+        <Pressable onPress={() => { writeFlag("nyvo.account-nudge", "dismissed"); setAccountNudgeHidden(true); }} accessibilityRole="button" accessibilityLabel="Agora não" hitSlop={8}><MaterialCommunityIcons name="close" size={17} color={C.muted} /></Pressable>
       </View> : null}
-      <Rise delay={0}><Pressable onPress={priority.go} accessibilityRole="button" accessibilityLabel={`Prioridade de hoje: ${priority.title}. ${priority.detail}`} style={({ pressed }) => [priorityCard, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
-        <View style={priorityIcon}><MaterialCommunityIcons name={priority.icon as never} size={22} color={C.greenDark} /></View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={priorityEyebrow}>PRIORIDADE DE HOJE</Text>
-          <Text numberOfLines={1} style={priorityTitle}>{priority.title}</Text>
-          <Text numberOfLines={1} style={pillarDetail}>{priority.detail}</Text>
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {["Vencimentos", "Hoje", "Evolução"].map((label, i) => <Pressable key={label} onPress={() => goScene(i)} accessibilityRole="tab" accessibilityState={{ selected: scene === i }} style={({ pressed }) => [sceneChip, scene === i ? { backgroundColor: C.stage } : null, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Text style={[sceneChipText, scene === i ? { color: "#FFFFFF" } : null]}>{label}</Text></Pressable>)}
+          <Text style={{ marginLeft: "auto", color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>deslize →</Text>
         </View>
-        <Text style={priorityAction}>{priority.action} →</Text>
-      </Pressable></Rise>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        <Rise delay={60} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0 }}><KpiCard hero dot={C.sun} label="Saldo do mês" amount={hasMoneyThisMonth ? monthlyBalance : null} currency={data.currency} emptyLabel="Sem registros" detail={hasMoneyThisMonth ? "Entradas menos saídas do mês" : "Toque para registrar o primeiro movimento"} onPress={() => router.push("/finance")} /></Rise>
-        <Rise delay={120} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "46%", minWidth: 0 }}><KpiCard dot={C.success} label="Entradas" amount={monthIncome} currency={data.currency} detail="Receitas deste mês" valueColor={C.successDark} onPress={() => router.push("/finance")} /></Rise>
-        <Rise delay={180} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "46%", minWidth: 0 }}><KpiCard dot={C.danger} label="Saídas" amount={monthExpense} currency={data.currency} detail={monthIncome > 0 ? `${Math.round((monthExpense / monthIncome) * 100)}% das entradas até agora` : "Despesas deste mês"} valueColor={C.danger} onPress={() => router.push("/finance")} /></Rise>
-      </View>
-      <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
-        {showMore ? <Rise delay={0} style={{ flex: wide ? 1.6 : undefined }}><Card style={{ flex: 1, gap: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ flex: 1 }}><Text style={pillarTitle}>Evolução do saldo</Text><Text style={pillarDetail}>Saldo acumulado · {range === "Semana" ? "últimos 7 dias" : "últimos 30 dias"}</Text></View>
-            <RangeSwitch range={range} onChange={setRange} />
-          </View>
-          <EvolutionChart key={range} points={evolution} currency={data.currency} range={range} />
-          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
-        </Card></Rise> : null}
-        <Rise delay={240} style={{ flex: 1 }}><Card style={{ flex: 1, gap: 10 }}>
+        <ScrollView ref={sceneRef} horizontal pagingEnabled={false} snapToInterval={sceneW + 12} decelerationRate="fast" showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setScene(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / (sceneW + 12)))))}
+          style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
+          <View style={[sceneCard, { width: sceneW }]}>
           <View><Text style={pillarTitle}>Próximos vencimentos</Text><Text style={pillarDetail}>Contas para não esquecer</Text></View>
           {dueItems.length ? dueItems.slice(0, 3).map((item) => <View key={item.key} style={dueRow}>
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.days < 0 ? `Atrasada há ${Math.abs(item.days)} dias` : item.days === 0 ? "Vence hoje" : item.days === 1 ? "Vence amanhã" : `Vence em ${item.days} dias`} · {item.detail}</Text></View>
@@ -214,33 +238,8 @@ export function DashboardScreen() {
             </View>
           </View>) : <Text style={pillarDetail}>Nada vencendo nos próximos dias. Semana tranquila.</Text>}
           <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
-        </Card></Rise>
-      </View>
-      <PhraseCapture onSaved={showToast} />
-      <View style={{ flexDirection: "row", gap: 9 }}>
-        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
-        <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
-      </View>
-      {showMore ? <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
-        <MaterialCommunityIcons name="head-lightbulb-outline" size={22} color={C.green} />
-        <View style={{ flex: 1 }}><Text style={pillarTitle}>Segundo cérebro</Text><Text style={pillarDetail}>Despeje tudo o que está na cabeça. O Dá Conta separa em tarefas, compromissos e anotações.</Text></View>
-        <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />
-      </Pressable> : null}
-      <OverdueBanner />
-      {showFirstSteps ? <Card style={{ gap: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <MaterialCommunityIcons name="flag-checkered" size={20} color={C.green} />
-          <View style={{ flex: 1 }}><Text style={pillarTitle}>Primeiros passos</Text><Text style={pillarDetail}>{firstStepsDone} de {firstSteps.length} feitos · leva 2 minutos</Text></View>
-          <Pressable onPress={() => { writeFlag("nyvo.first-steps", "hidden"); setFirstStepsHidden(true); }} accessibilityRole="button" accessibilityLabel="Esconder primeiros passos" hitSlop={10}><MaterialCommunityIcons name="close" size={18} color={C.muted} /></Pressable>
-        </View>
-        <ProgressBar value={firstStepsDone} max={firstSteps.length} />
-        {firstSteps.map((item) => <Pressable key={item.key} disabled={item.done} onPress={item.onPress} accessibilityRole="button" accessibilityState={{ checked: item.done, disabled: item.done }} style={({ pressed }) => [stepRow, { opacity: pressed ? 0.75 : 1 }]}>
-          <MaterialCommunityIcons name={item.done ? "check-circle" : "circle-outline"} size={21} color={item.done ? C.green : C.muted} />
-          <Text style={[pillarTitle, { flex: 1, fontWeight: "600", color: item.done ? C.muted : C.ink, textDecorationLine: item.done ? "line-through" : "none" }]}>{item.label}</Text>
-          {item.done ? null : <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />}
-        </Pressable>)}
-      </Card> : null}
-      <Rise delay={300}><Card style={{ gap: 10 }}>
+          </View>
+          <View style={[sceneCard, { width: sceneW }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}><Text style={pillarTitle}>Hoje</Text><Text style={pillarDetail}>{todayTab === "habitos" ? (plannedHabits.length ? `${doneToday} de ${plannedHabits.length} hábitos feitos · toque para marcar` : "Nenhum hábito para hoje") : `${openTasks.length} ${openTasks.length === 1 ? "tarefa" : "tarefas"} em aberto · toque para concluir`}</Text></View>
           {todayTab === "habitos" && streak > 0 ? <View style={streakPill}><MaterialCommunityIcons name="fire" size={14} color="#B5541B" /><Text style={streakText}>{streak} {streak === 1 ? "dia" : "dias"}</Text></View> : null}
@@ -268,9 +267,46 @@ export function DashboardScreen() {
             <Pressable onPress={() => router.push({ pathname: "/tasks", params: { section: "Estudos" } })} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Estudos e Pomodoro →</Text></Pressable>
           </View>
         </>}
-      </Card></Rise>
+          </View>
+          <View style={[sceneCard, { width: sceneW }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1 }}><Text style={pillarTitle}>Evolução do saldo</Text><Text style={pillarDetail}>Saldo acumulado · {range === "Semana" ? "últimos 7 dias" : "últimos 30 dias"}</Text></View>
+            <RangeSwitch range={range} onChange={setRange} />
+          </View>
+          <EvolutionChart key={range} points={evolution} currency={data.currency} range={range} />
+          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
+          </View>
+        </ScrollView>
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}>
+          {[0, 1, 2].map((i) => <View key={i} style={{ width: scene === i ? 22 : 7, height: 7, borderRadius: 4, backgroundColor: scene === i ? C.stage : C.line }} />)}
+        </View>
+      </View>
+      <PhraseCapture onSaved={showToast} />
+      <View style={{ flexDirection: "row", gap: 9 }}>
+        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
+        <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
+      </View>
+      {showMore ? <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
+        <MaterialCommunityIcons name="head-lightbulb-outline" size={22} color={C.green} />
+        <View style={{ flex: 1 }}><Text style={pillarTitle}>Segundo cérebro</Text><Text style={pillarDetail}>Despeje tudo o que está na cabeça. O Dá Conta separa em tarefas, compromissos e anotações.</Text></View>
+        <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />
+      </Pressable> : null}
+      <OverdueBanner />
+      {showFirstSteps ? <Card style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <MaterialCommunityIcons name="flag-checkered" size={20} color={C.green} />
+          <View style={{ flex: 1 }}><Text style={pillarTitle}>Primeiros passos</Text><Text style={pillarDetail}>{firstStepsDone} de {firstSteps.length} feitos · leva 2 minutos</Text></View>
+          <Pressable onPress={() => { writeFlag("nyvo.first-steps", "hidden"); setFirstStepsHidden(true); }} accessibilityRole="button" accessibilityLabel="Esconder primeiros passos" hitSlop={10}><MaterialCommunityIcons name="close" size={18} color={C.muted} /></Pressable>
+        </View>
+        <ProgressBar value={firstStepsDone} max={firstSteps.length} />
+        {firstSteps.map((item) => <Pressable key={item.key} disabled={item.done} onPress={item.onPress} accessibilityRole="button" accessibilityState={{ checked: item.done, disabled: item.done }} style={({ pressed }) => [stepRow, { opacity: pressed ? 0.75 : 1 }]}>
+          <MaterialCommunityIcons name={item.done ? "check-circle" : "circle-outline"} size={21} color={item.done ? C.green : C.muted} />
+          <Text style={[pillarTitle, { flex: 1, fontWeight: "600", color: item.done ? C.muted : C.ink, textDecorationLine: item.done ? "line-through" : "none" }]}>{item.label}</Text>
+          {item.done ? null : <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />}
+        </Pressable>)}
+      </Card> : null}
       <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showMore }} accessibilityLabel={showMore ? "Mostrar menos da Visão geral" : "Ver mais da Visão geral: gráfico, calendário, atividades e áreas"} style={({ pressed }) => [moreToggle, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
-        <Text style={moreToggleText}>{showMore ? "Mostrar menos" : "Ver mais: gráfico, calendário e atividades"}</Text>
+        <Text style={moreToggleText}>{showMore ? "Mostrar menos" : "Ver mais: calendário, atividades e áreas"}</Text>
         <MaterialCommunityIcons name={showMore ? "chevron-up" : "chevron-down"} size={20} color={C.greenDark} />
       </Pressable>
       {showMore ? <>
@@ -312,16 +348,6 @@ export function DashboardScreen() {
   );
 }
 
-function KpiCard({ dot, label, amount, currency, emptyLabel, detail, valueColor, onPress, hero }: { dot: string; label: string; amount: number | null; currency: string; emptyLabel?: string; detail: string; valueColor?: string; onPress: () => void; hero?: boolean }) {
-  const shown = amount === null ? (emptyLabel ?? "—") : money(amount, currency);
-  return <Tilt radius={22} max={2.5}><Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}. ${detail}`} style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}>
-    <Card style={hero ? { minHeight: 118, gap: 6, padding: 20, backgroundColor: C.navy, borderColor: "transparent", overflow: "hidden" } : { minHeight: 118, gap: 6, padding: 18 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /><Text style={[kpiLabel, hero ? { color: "rgba(255,255,255,0.78)" } : null]}>{label}</Text></View>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[kpiValue, hero ? { color: "#FFFFFF", fontSize: 34, lineHeight: 40 } : valueColor ? { color: valueColor } : null]}>{amount === null ? shown : <CountUp value={amount} format={(n) => money(n, currency)} />}</Text>
-      <Text numberOfLines={2} style={[pillarDetail, hero ? { color: "rgba(255,255,255,0.82)" } : null]}>{detail}</Text>
-    </Card>
-  </Pressable></Tilt>;
-}
 
 function RangeSwitch({ range, onChange }: { range: "Semana" | "Mês"; onChange: (r: "Semana" | "Mês") => void }) {
   const [x] = React.useState(() => new Animated.Value(range === "Mês" ? 1 : 0));
@@ -482,3 +508,24 @@ const priorityTitle = { color: C.ink, fontFamily: SANS, fontSize: 17, fontWeight
 const priorityAction = { color: C.greenDark, fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };
 const moreToggle = { minHeight: 52, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, paddingHorizontal: 16 };
 const moreToggleText = { color: C.greenDark, fontFamily: SANS, fontSize: 14, fontWeight: "800" as const };
+
+const topBrand = { color: C.ink, fontFamily: SANS, fontSize: 19, fontWeight: "800" as const, letterSpacing: -0.5 };
+const topDate = { color: C.muted, fontFamily: SANS, fontSize: 12, fontWeight: "600" as const };
+const stageLayer = { position: "absolute" as const, left: 6, right: 6, top: 0, bottom: 0, borderRadius: 32 };
+const stage = { backgroundColor: C.stage, borderRadius: 32, padding: 24, gap: 12, shadowColor: "#000000", shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 8 };
+const stageEyebrow = { color: C.sun, fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 1.3 };
+const stageTitle = { color: "#FFFFFF", fontFamily: SANS, fontSize: 32, lineHeight: 37, fontWeight: "800" as const, letterSpacing: -0.9 };
+const stageDivider = { height: 1, backgroundColor: C.stageLine, marginVertical: 2 };
+const stageLabel = { color: "rgba(255,255,255,0.55)", fontFamily: SANS, fontSize: 10.5, fontWeight: "800" as const, letterSpacing: 1.2 };
+const stageBalance = { color: "#FFFFFF", fontFamily: SANS, fontSize: 42, lineHeight: 48, fontWeight: "800" as const, letterSpacing: -1.4 };
+const stageTicker = { color: "rgba(255,255,255,0.72)", fontFamily: SANS, fontSize: 13, fontWeight: "600" as const };
+const stageTrack = { height: 8, borderRadius: 4, backgroundColor: C.stageSoft, overflow: "hidden" as const };
+const stageFill = { height: 8, borderRadius: 4, backgroundColor: C.sun };
+const stageHint = { color: "rgba(255,255,255,0.6)", fontFamily: SANS, fontSize: 12, fontWeight: "600" as const };
+const stageCta = { flex: 1.3, minHeight: 52, borderRadius: 17, backgroundColor: C.sun, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8 };
+const stageCtaText = { color: C.stage, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
+const stageGhost = { flex: 1, minHeight: 52, borderRadius: 17, borderWidth: 1.5, borderColor: C.stageLine, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8 };
+const stageGhostText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
+const sceneChip = { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line };
+const sceneChipText = { color: C.inkSoft, fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };
+const sceneCard = { backgroundColor: C.surface, borderRadius: 28, borderWidth: 1, borderColor: C.line, padding: 18, gap: 10, minHeight: 330, shadowColor: C.shadow, shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 2 };
