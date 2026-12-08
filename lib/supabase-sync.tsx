@@ -65,12 +65,16 @@ async function signInWithGoogle() {
   return failed ? friendly(failed.message) : null;
 }
 
-/** O botão só aparece quando o Google estiver ligado no painel do Supabase. */
-export async function googleLoginEnabled() {
+/** O botão só aparece quando o Google estiver ligado no painel do Supabase.
+ *  `available: false` = serviço de contas fora do ar (ex.: projeto pausado):
+ *  a tela avisa em vez de prometer um login que não funciona. */
+export async function authAvailability(): Promise<{ available: boolean; google: boolean }> {
   try {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
-    return (await res.json())?.external?.google === true;
-  } catch { return false; }
+    if (!res.ok) return { available: false, google: false };
+    const data = await res.json();
+    return { available: true, google: data?.external?.google === true };
+  } catch { return { available: false, google: false }; }
 }
 
 export function SupabaseSyncProvider({ children }: { children: React.ReactNode }) {
