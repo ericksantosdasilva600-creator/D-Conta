@@ -1,6 +1,6 @@
 import { habitStreak } from "@/lib/habit-streak";
 import React, { useState } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppModal, Card, Header, IconButton, OfflineBanner, Page, PrimaryButton, SectionTitle, StorageBanner } from "@/components/app-ui";
@@ -16,7 +16,7 @@ import { createId, daysUntil, displayDate, localDateKey, money } from "@/lib/for
 import { toast } from "@/lib/toast";
 import { useNow } from "@/lib/web-effects";
 import { dayLabel } from "@/lib/today";
-import { AnimatedProgress, Pop } from "@/components/motion";
+import { AnimatedProgress, CheckDraw, CountUp, Pop, Rise, Tilt, useDrawProgress } from "@/components/motion";
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Polyline, Stop } from "react-native-svg";
 
 const readFlag = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -170,32 +170,30 @@ export function DashboardScreen() {
         </View>
       </View> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        <KpiCard wide={wide} dot={C.green} label="Saldo do mês" value={hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem registros"} detail={hasMoneyThisMonth ? "Entradas menos saídas do mês" : "Toque para registrar o primeiro movimento"} valueColor={C.green} onPress={() => router.push("/finance")} />
-        <KpiCard wide={wide} dot={C.success} label="Entradas" value={money(monthIncome, data.currency)} detail="Receitas deste mês" onPress={() => router.push("/finance")} />
-        <KpiCard wide={wide} dot={C.danger} label="Saídas" value={money(monthExpense, data.currency)} detail={monthIncome > 0 ? `${Math.round((monthExpense / monthIncome) * 100)}% das entradas até agora` : "Despesas deste mês"} onPress={() => router.push("/finance")} />
+        <Rise delay={0} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0 }}><KpiCard hero dot="#8FB0FF" label="Saldo do mês" amount={hasMoneyThisMonth ? monthlyBalance : null} currency={data.currency} emptyLabel="Sem registros" detail={hasMoneyThisMonth ? "Entradas menos saídas do mês" : "Toque para registrar o primeiro movimento"} onPress={() => router.push("/finance")} /></Rise>
+        <Rise delay={110} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0 }}><KpiCard dot={C.success} label="Entradas" amount={monthIncome} currency={data.currency} detail="Receitas deste mês" valueColor={C.successDark} onPress={() => router.push("/finance")} /></Rise>
+        <Rise delay={220} style={{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0 }}><KpiCard dot={C.danger} label="Saídas" amount={monthExpense} currency={data.currency} detail={monthIncome > 0 ? `${Math.round((monthExpense / monthIncome) * 100)}% das entradas até agora` : "Despesas deste mês"} valueColor={C.danger} onPress={() => router.push("/finance")} /></Rise>
       </View>
       <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
-        <Card style={{ flex: wide ? 1.6 : undefined, gap: 12 }}>
+        <Rise delay={300} style={{ flex: wide ? 1.6 : undefined }}><Card style={{ flex: 1, gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ flex: 1 }}><Text style={pillarTitle}>Evolução do saldo</Text><Text style={pillarDetail}>Saldo acumulado · {range === "Semana" ? "últimos 7 dias" : "últimos 30 dias"}</Text></View>
-            <View style={rangePill}>
-              {(["Semana", "Mês"] as const).map((r) => <Pressable key={r} onPress={() => setRange(r)} accessibilityRole="radio" accessibilityState={{ selected: range === r }} style={[rangeBtn, range === r ? { backgroundColor: C.green } : null]}><Text style={[rangeText, range === r ? { color: "#FFFFFF" } : null]}>{r}</Text></Pressable>)}
-            </View>
+            <RangeSwitch range={range} onChange={setRange} />
           </View>
-          <EvolutionChart points={evolution} currency={data.currency} />
+          <EvolutionChart key={range} points={evolution} currency={data.currency} range={range} />
           <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
-        </Card>
-        <Card style={{ flex: wide ? 1 : undefined, gap: 10 }}>
+        </Card></Rise>
+        <Rise delay={400} style={{ flex: wide ? 1 : undefined }}><Card style={{ flex: 1, gap: 10 }}>
           <View><Text style={pillarTitle}>Próximos vencimentos</Text><Text style={pillarDetail}>Contas para não esquecer</Text></View>
           {dueItems.length ? dueItems.slice(0, 4).map((item) => <View key={item.key} style={dueRow}>
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.days < 0 ? `Atrasada há ${Math.abs(item.days)} dias` : item.days === 0 ? "Vence hoje" : item.days === 1 ? "Vence amanhã" : `Vence em ${item.days} dias`} · {item.detail}</Text></View>
             <View style={{ alignItems: "flex-end", gap: 5 }}>
               <Text style={{ color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "800" }}>{money(item.amount, data.currency)}</Text>
-              {item.onPay ? <Pressable onPress={item.onPay} accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como paga`} style={smallBtn}><Text style={smallBtnText}>Pagar</Text></Pressable> : <View style={duePill}><Text style={duePillText}>{item.days < 0 ? "atrasada" : `em ${item.days} d`}</Text></View>}
+              {item.onPay ? <Pressable onPress={item.onPay} accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como paga`} style={({ pressed }) => [smallBtn, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Text style={smallBtnText}>Pagar</Text></Pressable> : <View style={duePill}><Text style={duePillText}>{item.days < 0 ? "atrasada" : `em ${item.days} d`}</Text></View>}
             </View>
           </View>) : <Text style={pillarDetail}>Nada vencendo nos próximos dias. Semana tranquila.</Text>}
           <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
-        </Card>
+        </Card></Rise>
       </View>
       <PhraseCapture onSaved={showToast} />
       <View style={{ flexDirection: "row", gap: 9 }}>
@@ -222,7 +220,7 @@ export function DashboardScreen() {
         </Pressable>)}
       </Card> : null}
       <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
-        <Card style={{ flex: 1, gap: 10 }}>
+        <Rise delay={520} style={{ flex: 1 }}><Card style={{ flex: 1, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1 }}><Text style={pillarTitle}>Hábitos de hoje</Text><Text style={pillarDetail}>{plannedHabits.length ? `${doneToday} de ${plannedHabits.length} concluídos · toque para marcar` : "Nenhum hábito para hoje"}</Text></View>
             {streak > 0 ? <View style={streakPill}><MaterialCommunityIcons name="fire" size={14} color="#B5541B" /><Text style={streakText}>{streak} {streak === 1 ? "dia" : "dias"}</Text></View> : null}
@@ -230,17 +228,14 @@ export function DashboardScreen() {
           {plannedHabits.length ? <ProgressBar value={doneToday} max={plannedHabits.length} /> : null}
           {plannedHabits.length ? plannedHabits.slice(0, 5).map((habit) => { const done = completed.includes(habit.id); return <Pressable key={habit.id} onPress={() => toggleHabit(habit.id)} accessibilityRole="checkbox" accessibilityState={{ checked: done }} style={dueRow}>
             <View style={{ flex: 1, minWidth: 0 }}><Text style={[pillarTitle, { textDecorationLine: done ? "line-through" : "none", color: done ? C.muted : C.ink }]}>{habit.name}</Text><Text style={pillarDetail}>{habit.reminderTime || "Sem horário"}</Text></View>
-            <Pop active={done}><View style={[checkBox, done ? { backgroundColor: C.success, borderColor: C.success } : null]}>{done ? <MaterialCommunityIcons name="check" size={22} color="#FFFFFF" /> : null}</View></Pop>
+            <Pop active={done}><View style={[checkBox, done ? { backgroundColor: C.success, borderColor: C.success } : null]}>{done ? <CheckDraw active={done} /> : null}</View></Pop>
           </Pressable>; }) : <View style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Comece com um simples, como beber água ou ler 10 páginas.</Text><PrimaryButton title="Criar meu primeiro hábito" tone="light" icon="plus" onPress={() => openCapture("habit")} /></View>}
           <Pressable onPress={() => router.push("/habits")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver hábitos →</Text></Pressable>
-        </Card>
-        <Card style={{ flex: 1, gap: 10 }}>
+        </Card></Rise>
+        <Rise delay={620} style={{ flex: 1 }}><Card style={{ flex: 1, gap: 10 }}>
           <View><Text style={pillarTitle}>Tarefas pendentes</Text><Text style={pillarDetail}>{openTasks.length} {openTasks.length === 1 ? "tarefa" : "tarefas"} em aberto · toque para concluir</Text></View>
           {tasksToday.length || studySoon.length ? <>
-            {tasksToday.slice(0, 4).map((task) => <View key={task.id} style={dueRow}>
-              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{task.title}</Text><Text style={pillarDetail}>{task.dueDate < today ? `Atrasada desde ${displayDate(task.dueDate)}` : "Prazo hoje"}</Text></View>
-              <Pressable onPress={() => completeTask(task.id)} accessibilityRole="button" accessibilityLabel={`Concluir ${task.title}`} style={checkBox} />
-            </View>)}
+            {tasksToday.slice(0, 4).map((task) => <TaskRow key={task.id} title={task.title} detail={task.dueDate < today ? `Atrasada desde ${displayDate(task.dueDate)}` : "Prazo hoje"} onComplete={() => completeTask(task.id)} />)}
             {studySoon.map((item) => <View key={item.id} style={dueRow}>
               <View style={[todayIcon, { backgroundColor: C.blueSoft }]}><MaterialCommunityIcons name={item.kind === "exam" ? "school-outline" : "book-open-variant"} size={18} color={C.blue} /></View>
               <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.kind === "exam" ? "Prova" : item.kind === "reading" ? "Leitura" : "Trabalho"} · {displayDate(item.dueDate)}</Text></View>
@@ -250,18 +245,18 @@ export function DashboardScreen() {
             <Pressable onPress={() => router.push("/tasks")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver tarefas →</Text></Pressable>
             <Pressable onPress={() => router.push({ pathname: "/tasks", params: { section: "Estudos" } })} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Estudos e Pomodoro →</Text></Pressable>
           </View>
-        </Card>
+        </Card></Rise>
       </View>
       <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
-        <CalendarCard now={now} dueDays={dueItems.map((i) => i.days)} />
-        <Card style={{ flex: 1, gap: 10 }}>
+        <Rise delay={720} style={{ flex: 1 }}><CalendarCard now={now} items={dueItems} currency={data.currency} /></Rise>
+        <Rise delay={820} style={{ flex: 1 }}><Card style={{ flex: 1, gap: 10 }}>
           <View><Text style={pillarTitle}>Atividades recentes</Text><Text style={pillarDetail}>O que já aconteceu por aqui</Text></View>
-          {activities.length ? activities.map((a) => <View key={a.key} style={dueRow}>
+          {activities.length ? activities.map((a, ai) => <Rise key={a.key} delay={860 + ai * 80} from={14}><View style={dueRow}>
             <MaterialCommunityIcons name={a.icon as never} size={20} color={a.color} />
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{a.title}</Text><Text style={pillarDetail}>{a.detail}</Text></View>
             {a.amount ? <Text style={{ color: a.color, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>{a.amount}</Text> : null}
-          </View>) : <Text style={pillarDetail}>Suas atividades aparecem aqui quando você registrar algo.</Text>}
-        </Card>
+          </View></Rise>) : <Text style={pillarDetail}>Suas atividades aparecem aqui quando você registrar algo.</Text>}
+        </Card></Rise>
       </View>
       <Card style={{ flexDirection: "row", gap: 11, alignItems: "flex-start", backgroundColor: C.blueSoft, borderColor: "transparent" }}>
         <MaterialCommunityIcons name="lightbulb-on-outline" size={20} color={C.blueDark} />
@@ -289,18 +284,45 @@ export function DashboardScreen() {
   );
 }
 
-function KpiCard({ dot, label, value, detail, valueColor, onPress, wide }: { dot: string; label: string; value: string; detail: string; valueColor?: string; onPress: () => void; wide?: boolean }) {
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0, opacity: pressed ? 0.85 : 1 }]}>
-    <Card style={{ minHeight: 104, gap: 6, padding: 18 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /><Text style={kpiLabel}>{label}</Text></View>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[kpiValue, valueColor ? { color: valueColor } : null]}>{value}</Text>
-      <Text numberOfLines={2} style={pillarDetail}>{detail}</Text>
+function KpiCard({ dot, label, amount, currency, emptyLabel, detail, valueColor, onPress, hero }: { dot: string; label: string; amount: number | null; currency: string; emptyLabel?: string; detail: string; valueColor?: string; onPress: () => void; hero?: boolean }) {
+  const shown = amount === null ? (emptyLabel ?? "—") : money(amount, currency);
+  return <Tilt radius={26}><Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}. ${detail}`} style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}>
+    <Card style={hero ? { minHeight: 118, gap: 6, padding: 20, backgroundColor: C.navy, borderColor: "transparent", overflow: "hidden" } : { minHeight: 118, gap: 6, padding: 18 }}>
+      {hero ? <><View pointerEvents="none" style={{ position: "absolute", width: 240, height: 240, borderRadius: 120, right: -90, top: -130, backgroundColor: C.green, opacity: 0.85 }} /><View pointerEvents="none" style={{ position: "absolute", width: 170, height: 170, borderRadius: 85, right: 60, bottom: -110, backgroundColor: C.violet, opacity: 0.75 }} /><View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 46, backgroundColor: "rgba(255,255,255,0.10)" }} /></> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /><Text style={[kpiLabel, hero ? { color: "rgba(255,255,255,0.78)" } : null]}>{label}</Text></View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[kpiValue, hero ? { color: "#FFFFFF", fontSize: 34, lineHeight: 40 } : valueColor ? { color: valueColor } : null]}>{amount === null ? shown : <CountUp value={amount} format={(n) => money(n, currency)} />}</Text>
+      <Text numberOfLines={2} style={[pillarDetail, hero ? { color: "rgba(255,255,255,0.82)" } : null]}>{detail}</Text>
     </Card>
-  </Pressable>;
+  </Pressable></Tilt>;
 }
 
-function EvolutionChart({ points, currency }: { points: { label: string; value: number }[]; currency: string }) {
+function RangeSwitch({ range, onChange }: { range: "Semana" | "Mês"; onChange: (r: "Semana" | "Mês") => void }) {
+  const [x] = React.useState(() => new Animated.Value(range === "Mês" ? 1 : 0));
+  React.useEffect(() => { Animated.spring(x, { toValue: range === "Mês" ? 1 : 0, friction: 7, tension: 180, useNativeDriver: false }).start(); }, [range, x]);
+  return <View style={[rangePill, { position: "relative" }]}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: 76, borderRadius: 999, backgroundColor: C.green, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 76] }) }] }} />
+    {(["Semana", "Mês"] as const).map((r) => <Pressable key={r} onPress={() => onChange(r)} accessibilityRole="radio" accessibilityState={{ selected: range === r }} style={[rangeBtn, { width: 76, alignItems: "center" }]}><Text style={[rangeText, range === r ? { color: "#FFFFFF" } : null]}>{r}</Text></Pressable>)}
+  </View>;
+}
+
+function TaskRow({ title, detail, onComplete }: { title: string; detail: string; onComplete: () => void }) {
+  const [leaving, setLeaving] = React.useState(false);
+  const [v] = React.useState(() => new Animated.Value(0));
+  const complete = () => {
+    if (leaving) return;
+    setLeaving(true);
+    Animated.timing(v, { toValue: 1, duration: 480, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: false }).start(() => onComplete());
+  };
+  return <Animated.View style={[dueRow, { opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, 64] }) }] }]}>
+    <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={[pillarTitle, leaving ? { textDecorationLine: "line-through", color: C.muted } : null]}>{title}</Text><Text style={pillarDetail}>{detail}</Text></View>
+    <Pressable onPress={complete} accessibilityRole="button" accessibilityLabel={`Concluir ${title}`} style={({ pressed }) => [checkBox, leaving ? { backgroundColor: C.success, borderColor: C.success } : null, { transform: [{ scale: pressed ? 0.88 : 1 }] }]}>{leaving ? <CheckDraw active /> : null}</Pressable>
+  </Animated.View>;
+}
+
+function EvolutionChart({ points, currency, range }: { points: { label: string; value: number }[]; currency: string; range: string }) {
   const W = 640, H = 190, PAD = 14;
+  const [selected, setSelected] = React.useState<number | null>(null);
+  const draw = useDrawProgress([range, points.length], 1050);
   const values = points.map((p) => p.value);
   const min = Math.min(0, ...values), max = Math.max(0, ...values);
   const span = max - min || 1;
@@ -308,43 +330,68 @@ function EvolutionChart({ points, currency }: { points: { label: string; value: 
   const y = (v: number) => H - 26 - ((v - min) / span) * (H - 56);
   const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
   const area = `M ${x(0)},${y(points[0]?.value ?? 0)} ` + points.map((p, i) => `L ${x(i)},${y(p.value)}`).join(" ") + ` L ${x(points.length - 1)},${H - 26} L ${x(0)},${H - 26} Z`;
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(x(i) - x(i - 1), y(points[i].value) - y(points[i - 1].value));
   const last = points[points.length - 1];
+  const sel = selected !== null ? points[selected] : null;
+  const shownValue = sel ? sel.value : (last?.value ?? 0);
   return <View>
-    <Svg width="100%" height={190} viewBox={`0 0 ${W} ${H}`} accessibilityLabel={`Evolução do saldo: ${money(last?.value ?? 0, currency)}`}>
-      <Defs><SvgGradient id="evo" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.green} stopOpacity="0.32" /><Stop offset="1" stopColor={C.violet} stopOpacity="0.03" /></SvgGradient></Defs>
+    <Svg width="100%" height={190} viewBox={`0 0 ${W} ${H}`} accessibilityLabel={`Evolução do saldo: ${money(last?.value ?? 0, currency)}. Toque nos pontos para ver cada dia.`}>
+      <Defs><SvgGradient id="evo" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={C.green} /><Stop offset="1" stopColor={C.violet} /></SvgGradient><SvgGradient id="evoArea" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.green} stopOpacity="0.34" /><Stop offset="1" stopColor={C.violet} stopOpacity="0.03" /></SvgGradient></Defs>
       {[0.25, 0.5, 0.75].map((f) => <Polyline key={f} points={`${PAD},${H * f} ${W - PAD},${H * f}`} stroke={C.line} strokeWidth="1" />)}
-      <Path d={area} fill="url(#evo)" />
-      <Polyline points={line} fill="none" stroke={C.green} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => i % Math.ceil(points.length / 7) === 0 || i === points.length - 1 ? <Circle key={i} cx={x(i)} cy={y(p.value)} r={i === points.length - 1 ? 6 : 4} fill={i === points.length - 1 ? C.violet : "#FFFFFF"} stroke={C.green} strokeWidth="2.5" /> : null)}
+      <Path d={area} fill="url(#evoArea)" opacity={draw} />
+      <Polyline points={line} fill="none" stroke="url(#evo)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - draw)} />
+      {sel && selected !== null ? <Polyline points={`${x(selected)},18 ${x(selected)},${H - 26}`} stroke={C.violet} strokeWidth="1.6" strokeDasharray="5 5" opacity={0.75} /> : null}
+      {points.map((p, i) => {
+        const isSel = i === selected;
+        const show = isSel || i % Math.ceil(points.length / 7) === 0 || i === points.length - 1;
+        if (!show) return null;
+        const r = (isSel ? 9 : i === points.length - 1 ? 6.5 : 4) * Math.min(1, draw * 1.4);
+        return <Circle key={i} cx={x(i)} cy={y(p.value)} r={r} fill={isSel || i === points.length - 1 ? C.violet : "#FFFFFF"} stroke={C.green} strokeWidth="2.5" />;
+      })}
     </Svg>
+    <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: 190, flexDirection: "row" }}>
+      {points.map((p, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${range === "Semana" ? "Dia" : "Dia"} ${p.label}: saldo ${money(p.value, currency)}`} onPressIn={() => setSelected(i)} onHoverIn={() => setSelected(i)} style={{ flex: 1 }} />)}
+    </View>
     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
       {points.filter((_, i) => i % Math.ceil(points.length / 7) === 0 || i === points.length - 1).map((p, i) => <Text key={i} style={{ color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{p.label}</Text>)}
     </View>
-    <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 12, marginTop: 6 }}>● Saldo acumulado · <Text style={{ color: C.violetDark, fontWeight: "800" }}>{money(last?.value ?? 0, currency)}</Text></Text>
+    <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 12, marginTop: 6 }}>{sel ? `Ponto selecionado · ` : "● Saldo acumulado · "}<Text style={{ color: C.violetDark, fontWeight: "800" }}>{money(shownValue, currency)}</Text>{sel ? " · toque em outro ponto" : " · toque no gráfico para explorar"}</Text>
   </View>;
 }
 
-function CalendarCard({ now, dueDays }: { now: Date; dueDays: number[] }) {
+function CalendarCard({ now, items, currency }: { now: Date; items: { key: string; title: string; days: number; amount: number }[]; currency: string }) {
   const year = now.getFullYear(), month = now.getMonth();
   const first = new Date(year, month, 1).getDay();
   const total = new Date(year, month + 1, 0).getDate();
   const cells: (number | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: total }, (_, i) => i + 1)];
   const monthName = now.toLocaleDateString("pt-BR", { month: "long" });
+  const [selected, setSelected] = React.useState(now.getDate());
+  const dueOn = (day: number) => items.filter((i) => { const dt = new Date(now); dt.setDate(dt.getDate() + i.days); return dt.getDate() === day && dt.getMonth() === month && dt.getFullYear() === year; });
+  const selectedItems = dueOn(selected);
   return <Card style={{ flex: 1, gap: 10 }}>
-    <View><Text style={pillarTitle}>Calendário — {monthName}</Text><Text style={pillarDetail}>Hoje em azul · vencimentos com ponto laranja</Text></View>
+    <View><Text style={pillarTitle}>Calendário — {monthName}</Text><Text style={pillarDetail}>Toque num dia para ver os vencimentos · ponto laranja = conta</Text></View>
     <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
       {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <Text key={i} style={{ width: "14.28%", textAlign: "center", color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "800", paddingVertical: 4 }}>{d}</Text>)}
       {cells.map((day, i) => {
         const isToday = day === now.getDate();
-        const hasDue = day !== null && dueDays.some((d) => { const dt = new Date(now); dt.setDate(dt.getDate() + d); return dt.getDate() === day && dt.getMonth() === month; });
-        return <View key={i} style={{ width: "14.28%", alignItems: "center", paddingVertical: 3 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: isToday ? C.green : day ? "#F1F4FA" : "transparent" }}>
-            <Text style={{ color: isToday ? "#FFFFFF" : C.inkSoft, fontFamily: SANS, fontSize: 12, fontWeight: isToday ? "800" : "600" }}>{day ?? ""}</Text>
-          </View>
-          {hasDue && !isToday ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: "#E08A00", marginTop: 2 }} /> : <View style={{ height: 7 }} />}
-        </View>;
+        const isSel = day === selected;
+        const hasDue = day !== null && dueOn(day).length > 0;
+        if (day === null) return <View key={i} style={{ width: "14.28%", height: 45 }} />;
+        return <Pressable key={i} onPress={() => setSelected(day)} accessibilityRole="button" accessibilityState={{ selected: isSel }} accessibilityLabel={`Dia ${day}${isToday ? ", hoje" : ""}${hasDue ? ", com vencimento" : ""}`} style={({ pressed }) => [{ width: "14.28%", alignItems: "center", paddingVertical: 3, transform: [{ scale: pressed ? 0.86 : 1 }] }]}>
+          <Pop active={isSel}><View style={{ width: 36, height: 36, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: isSel ? C.violet : isToday ? C.green : "#F1F4FA", borderWidth: isToday && !isSel ? 2 : 0, borderColor: C.violet, shadowColor: C.violet, shadowOpacity: isSel ? 0.45 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+            <Text style={{ color: isSel || isToday ? "#FFFFFF" : C.inkSoft, fontFamily: SANS, fontSize: 12, fontWeight: isSel || isToday ? "800" : "600" }}>{day}</Text>
+          </View></Pop>
+          {hasDue ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: "#E08A00", marginTop: 2 }} /> : <View style={{ height: 7 }} />}
+        </Pressable>;
       })}
     </View>
+    <Rise key={selected} from={10} delay={0}>
+      <View style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 12, gap: 4 }}>
+        <Text style={[pillarTitle, { fontSize: 13 }]}>Dia {selected}{selected === now.getDate() ? " · hoje" : ""}</Text>
+        {selectedItems.length ? selectedItems.map((i) => <Text key={i.key} style={pillarDetail}>• {i.title} — {money(i.amount, currency)}</Text>) : <Text style={pillarDetail}>Nada vence neste dia.</Text>}
+      </View>
+    </Rise>
   </Card>;
 }
 
@@ -354,13 +401,13 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
 
 function PillarCard({ icon, title, metric, detail, onPress, wide, tone = "routine" }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; metric: string; detail: string; onPress: () => void; wide?: boolean; tone?: "notes" | "money" | "routine" | "tasks" }) {
   const tones = { notes: { bg: "#E9EDF7", color: "#43557E" }, money: { bg: C.blueSoft, color: C.blueDark }, routine: { bg: C.successSoft, color: C.successDark }, tasks: { bg: C.amberSoft, color: C.amberText } } as const;
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${metric}. ${detail}`} style={({ pressed }) => [{ width: wide ? "48.8%" : "100%", opacity: pressed ? 0.82 : 1 }]}>
+  return <View style={{ width: wide ? "48.8%" : "100%" }}><Tilt max={5}><Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${metric}. ${detail}`} style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
     <Card style={{ minHeight: 112, flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
       <View style={[pillarIcon, { backgroundColor: tones[tone].bg }]}><MaterialCommunityIcons name={icon} size={21} color={tones[tone].color} /></View>
       <View style={{ flex: 1, gap: 3 }}><Text style={pillarTitle}>{title}</Text><Text style={pillarMetric}>{metric}</Text><Text style={pillarDetail}>{detail}</Text></View>
       <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} />
     </Card>
-  </Pressable>;
+  </Pressable></Tilt></View>;
 }
 
 function CaptureOption({ icon, title, detail, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; detail: string; onPress: () => void }) {

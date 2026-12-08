@@ -1,7 +1,7 @@
 import { Redirect, Tabs, router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import type { ComponentProps } from "react";
-import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type ColorValue } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type ColorValue } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/haptic-tab";
@@ -15,6 +15,7 @@ import { AssistantSearch } from "@/components/AssistantSearch";
 import { resolveDark, useReminderScheduler, useSystemDark, useWebDarkMode } from "@/lib/web-effects";
 import { refreshLocalNotifications } from "@/lib/local-notifications";
 import { ToastHost, toast } from "@/lib/toast";
+import { Float, Pop } from "@/components/motion";
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -98,9 +99,9 @@ export default function TabLayout() {
   // A lupa saiu daqui e foi para o cabeçalho de cada tela, para não cobrir o conteúdo.
   const showFab = pathname === "/" || pathname === "/finance";
   const overlay = <>
-    {showFab ? <Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ pressed }) => [fabStyle, { bottom: desktop ? 28 : 92 + bottomPadding, opacity: pressed ? 0.85 : 1 }]}>
+    {showFab ? <View style={{ position: "absolute", right: 18, bottom: desktop ? 28 : 92 + bottomPadding }}><Float distance={5} duration={2600} interactive><Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ pressed }) => [fabStyle, { position: "relative", right: 0, opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.88 : 1 }, { rotate: pressed ? "45deg" : "0deg" }] }]}>
       <MaterialCommunityIcons name="plus" size={28} color="#FFFFFF" />
-    </Pressable> : null}
+    </Pressable></Float></View> : null}
     <AppTour />
     <AssistantSearch visible={searchOpen} onClose={() => setSearchOpen(false)} />
     <QuickAddModal visible={quickOpen} onClose={() => setQuickOpen(false)} onSaved={(message) => toast(message)} />
@@ -121,7 +122,7 @@ export default function TabLayout() {
           <Text style={brandTagline}>Você dá conta. A gente organiza.</Text>
         </View>
       </View>
-      <Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [sidebarQuick, { opacity: pressed ? 0.88 : 1, backgroundColor: hovered ? C.violet : C.green }]}>
+      <Pressable onPress={() => setQuickOpen(true)} accessibilityRole="button" accessibilityLabel="Registrar gasto ou receita" style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [sidebarQuick, { opacity: pressed ? 0.92 : 1, transform: [{ scale: pressed ? 0.96 : hovered ? 1.02 : 1 }], backgroundColor: hovered ? C.violet : C.green }]}>
         <MaterialCommunityIcons name="plus" size={20} color="#FFFFFF" />
         <Text style={sidebarQuickText}>Registro rápido</Text>
       </Pressable>
@@ -132,10 +133,10 @@ export default function TabLayout() {
             const active = isActive(t.path, pathname) && (t.section ? searchParams.section === t.section : !(t.path === "/finance" || t.path === "/tasks") || !searchParams.section);
             const pillar = PILLARS[t.pillar];
             return <Pressable key={t.label} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push((t.section ? { pathname: t.path, params: { section: t.section } } : t.path) as never)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
-              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              <Pop active={active}><View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
                 <MaterialCommunityIcons name={t.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
-              </View>
+              </View></Pop>
               <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: "#FFFFFF" } : null]}>{t.label}</Text>
               {active ? <View style={[sidebarDot, { backgroundColor: C.violet }]} /> : null}
             </Pressable>;
@@ -146,7 +147,7 @@ export default function TabLayout() {
           {UTILITY_LINKS.map((u) => {
             const active = isActive(u.path, pathname);
             return <Pressable key={u.path} accessibilityRole="link" accessibilityLabel={u.label} aria-current={active ? "page" : undefined} onPress={() => router.push(u.path as never)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.violet, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, { transform: [{ translateX: active ? 4 : hovered ? 2 : 0 }, { scale: pressed ? 0.97 : 1 }] }, active ? { backgroundColor: C.violet, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
               <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
                 <MaterialCommunityIcons name={u.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
               </View>
@@ -169,8 +170,13 @@ export default function TabLayout() {
   </View></SearchContext.Provider>;
 }
 function TabIcon({ name, pillar, color, on }: { name: Icon; pillar: Pillar; color: ColorValue; on: boolean }) {
-  return <View style={{ width: 46, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.green : "transparent", shadowColor: C.violet, shadowOpacity: on ? 0.5 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
-    <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? "#FFFFFF" : color} />
+  const [v] = useState(() => new Animated.Value(on ? 1 : 0));
+  useEffect(() => { Animated.spring(v, { toValue: on ? 1 : 0, friction: 6, tension: 200, useNativeDriver: false }).start(); }, [on, v]);
+  return <View style={{ width: 50, height: 34, alignItems: "center", justifyContent: "center" }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", width: 50, height: 34, borderRadius: 999, backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }} />
+    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+      <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? "#FFFFFF" : color} />
+    </Animated.View>
   </View>;
 }
 

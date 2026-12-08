@@ -6,15 +6,16 @@ import { usePathname } from "expo-router";
 import { C, PILLARS, PRIORITY_COLORS, PRIORITY_LABELS, SANS, pillarForPath } from "@/lib/design";
 import type { Priority } from "@/lib/app-data";
 import { useAppData } from "@/lib/app-data";
+import { AmbientGlow, Rise, ScreenEnter } from "@/components/motion";
 
 export function Page({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const { width } = useWindowDimensions();
   const maxWidth = Platform.OS === "web" && width >= 1024 ? 1080 : 640;
-  const inner = <View style={[styles.content, { maxWidth }]}>{children}</View>;
+  const pathname = usePathname() ?? "/";
+  const inner = <ScreenEnter trigger={pathname} style={[styles.content, { maxWidth }]}>{children}</ScreenEnter>;
   return (
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
-      <View pointerEvents="none" style={styles.pageGlow} />
-      <View pointerEvents="none" style={styles.pageGlowSmall} />
+      <AmbientGlow />
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 }]}>{inner}</ScrollView> : inner}
     </SafeAreaView>
   );
@@ -63,7 +64,7 @@ export function PrimaryButton({ title, onPress, icon, disabled = false, tone = "
   const backgroundColor = tone === "green" ? C.green : tone === "ink" ? C.ink : tone === "sun" ? C.sun : C.surface;
   const color = tone === "light" ? C.greenDark : tone === "sun" ? C.ink : "#FFFFFF";
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.primaryButton, PRESS_TRANSITION, { backgroundColor, borderColor: tone === "light" ? C.line : backgroundColor, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed && !disabled ? 0.975 : 1 }] }]}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.primaryButton, PRESS_TRANSITION, { backgroundColor, borderColor: tone === "light" ? C.line : backgroundColor, opacity: disabled ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed && !disabled ? 0.955 : 1 }, { translateY: pressed && !disabled ? 2 : 0 }] }]}>
       {icon ? <MaterialCommunityIcons name={icon} size={19} color={color} /> : null}
       <Text style={[styles.primaryButtonText, { color }]}>{title}</Text>
     </Pressable>
@@ -136,7 +137,7 @@ export function AppModal({ visible, title, subtitle, onClose, children, footer, 
       <View style={styles.modalBackdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Fechar janela" />
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalKeyboard}>
-          <View style={[styles.modalSheet, { maxWidth }]}>
+          <Rise from={46} style={[styles.modalSheet, { maxWidth }]}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <View style={{ flex: 1 }}>
@@ -148,7 +149,7 @@ export function AppModal({ visible, title, subtitle, onClose, children, footer, 
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 18, paddingBottom: 16 }}>{children}</ScrollView>
             {footer ? <View style={styles.modalFooter}>{footer}</View> : null}
-          </View>
+          </Rise>
         </KeyboardAvoidingView>
       </View>
     </Modal>
