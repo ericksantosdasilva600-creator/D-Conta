@@ -21,6 +21,8 @@ const BASE = {
   violetDark: "#5E35C9",
   violetSoft: "#F0EAFE",
   navy: "#0B1230",
+  electric: "#2E7CFF",
+  mint: "#19C37D",
   sun: "#F2C230",
   sunSoft: "#FFF3C4",
   coral: "#E27A5E",
@@ -81,7 +83,7 @@ export const PALETTES: Palette[] = [
 ];
 
 export const THEME_STORAGE_KEY = "nyvo.theme";
-export type ThemeChoice = { palette: string; primary?: string; secondary?: string };
+export type ThemeChoice = { palette: string; primary?: string; secondary?: string; v?: number };
 
 const hex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 function mix(a: string, b: string, t: number) {
@@ -119,7 +121,12 @@ export function readThemeChoice(): ThemeChoice | null {
   try {
     if (typeof localStorage === "undefined") return null;
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    return raw ? JSON.parse(raw) as ThemeChoice : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ThemeChoice;
+    // Correção 08/12/2026: escolhas antigas (sem versão) prendiam o app no visual anterior
+    // e a atualização Premium+Futurista não aparecia. Elas voltam ao padrão novo uma vez;
+    // quem quiser outra paleta escolhe de novo em Aparência (a escolha nova grava v: 2).
+    return parsed.v === 2 ? parsed : null;
   } catch { return null; }
 }
 
@@ -128,7 +135,7 @@ export const ACTIVE_PALETTE = resolvePalette(Platform.OS === "web" ? readThemeCh
 export const C = { ...BASE, ...paletteColors(ACTIVE_PALETTE) };
 
 export function saveThemeChoice(choice: ThemeChoice) {
-  try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(choice)); } catch { /* sem armazenamento */ }
+  try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...choice, v: 2 })); } catch { /* sem armazenamento */ }
   if (Platform.OS === "web" && typeof window !== "undefined") window.location.reload();
 }
 

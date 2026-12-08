@@ -1,4 +1,5 @@
 import { iconFor } from "@/lib/themes";
+import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -36,7 +37,9 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   const [dateWindow, setDateWindow] = useState<DateWindow>("all");
   const [sortPriority, setSortPriority] = useState(false);
   const [scope, setScope] = useState<FinanceScope>("personal");
+  const sectionParam = useLocalSearchParams<{ section?: string }>().section;
   const [section, setSection] = useState("Movimentos");
+  useEffect(() => { if (sectionParam && ["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Simulação", "Dividir conta", "Importar"].includes(sectionParam)) setSection(sectionParam); }, [sectionParam]);
   const [accountFilter, setAccountFilter] = useState<AccountId | "all">("all");
   const [moreFilters, setMoreFilters] = useState(false);
   // Mês que está sendo visto e planejado. "Todos os meses" mostra tudo junto, como era antes.
@@ -183,7 +186,7 @@ export function FinanceScreen({ autoCreate = false }: { autoCreate?: boolean } =
   return (
     <View style={{ flex: 1 }}>
     <Page>
-      <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Seu dinheiro, com clareza." : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} />
+      <Header eyebrow={scope === "personal" ? "DÁ CONTA · FINANÇAS PESSOAIS" : "DÁ CONTA · DESPESAS DE VIAGEM"} title={scope === "personal" ? "Financeiro" : "Finanças da viagem."} subtitle={scope === "personal" ? "Receitas, despesas e orçamentos do dia a dia." : `${data.tripName} · recibos, movimentos e vencimentos.`} />
       <OfflineBanner />
       <StorageBanner />
       <ChoiceChips values={["Movimentos", "Contas fixas", "Cartão", "Metas", "Dívidas", "Resumo do mês", "Simulação", "Dividir conta", "Importar"]} selected={section} onSelect={setSection} />

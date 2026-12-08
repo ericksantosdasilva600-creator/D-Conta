@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 import { useNow } from "@/lib/web-effects";
 import { dayLabel } from "@/lib/today";
 import { AnimatedProgress, Pop } from "@/components/motion";
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Polyline, Stop } from "react-native-svg";
 
 const readFlag = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeFlag = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* sem armazenamento */ } };
@@ -131,9 +132,29 @@ export function DashboardScreen() {
     if (target === "tasks") router.push({ pathname: "/tasks", params: { create: "1" } });
   };
 
+  const [range, setRange] = useState<"Semana" | "Mês">("Semana");
+  const evolution = (() => {
+    const days = range === "Semana" ? 7 : 30;
+    const pts: { label: string; value: number }[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now); d.setDate(d.getDate() - i);
+      const key = localDateKey(d);
+      const value = data.transactions.filter((t) => t.scope === "personal" && t.date <= key).reduce((sum, t) => sum + (t.kind === "income" ? t.amount : -t.amount), 0);
+      pts.push({ label: range === "Semana" ? "DSTQQSS"[d.getDay()] : String(d.getDate()), value });
+    }
+    return pts;
+  })();
+  const activities = [
+    ...data.transactions.slice().sort((a, b) => (b.createdAt ?? b.date).localeCompare(a.createdAt ?? a.date)).slice(0, 4).map((t) => ({ key: `tx-${t.id}`, icon: t.kind === "income" ? "arrow-down-circle-outline" : "arrow-up-circle-outline", title: `${t.kind === "income" ? "Receita" : "Despesa"} registrada: ${t.merchant}`, detail: displayDate(t.date), amount: `${t.kind === "income" ? "+" : "−"} ${money(t.amount, data.currency)}`, color: t.kind === "income" ? C.success : C.danger })),
+    ...data.tasks.filter((t) => t.status === "done").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3).map((t) => ({ key: `task-${t.id}`, icon: "check-circle-outline", title: `Tarefa concluída: ${t.title}`, detail: displayDate(t.updatedAt.slice(0, 10)), amount: "", color: C.success })),
+    ...data.notes.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 2).map((n) => ({ key: `note-${n.id}`, icon: "note-text-outline", title: `Anotação: ${n.title || "Sem título"}`, detail: displayDate(n.updatedAt.slice(0, 10)), amount: "", color: C.green })),
+    ...plannedHabits.filter((h) => completed.includes(h.id)).slice(0, 3).map((h) => ({ key: `habit-${h.id}`, icon: "heart-pulse", title: `Hábito marcado: ${h.name}`, detail: "Hoje", amount: "", color: C.success })),
+  ].slice(0, 5);
+  const wide = width >= 1024;
+
   return (
     <Page>
-      <Header eyebrow={`DÁ CONTA · ${dateLabel.toUpperCase()}`} title="Hoje." subtitle={data.profile.name ? `${greeting(data.profile.name, now)} O que importa agora, numa tela só.` : "O que importa agora, numa tela só."} right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
+      <Header eyebrow={`VISÃO GERAL · ${dateLabel.toUpperCase()}`} title={data.profile.name ? greeting(data.profile.name, now) : "Seu dia em um lugar só"} subtitle="Saldo, contas, hábitos e tarefas — o resumo do seu dia, sem complicar." right={<IconButton name="bell-outline" label="Lembretes" onPress={() => router.push("/reminders")} />} />
       <OfflineBanner />
       <StorageBanner />
       {hasDemoData(data) ? <Pressable onPress={() => { updateData((c) => removeDemoData(c)); showToast("Dados de exemplo removidos."); }} accessibilityRole="button" style={demoBanner}><MaterialCommunityIcons name="flask-outline" size={18} color="#80611E" /><Text style={{ flex: 1, color: "#80611E", fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Você está vendo dados de exemplo. Toque para remover e começar com os seus.</Text></Pressable> : null}
@@ -148,6 +169,45 @@ export function DashboardScreen() {
           </View>
         </View>
       </View> : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <KpiCard wide={wide} dot={C.green} label="Saldo do mês" value={hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem registros"} detail={hasMoneyThisMonth ? "Entradas menos saídas do mês" : "Toque para registrar o primeiro movimento"} valueColor={C.green} onPress={() => router.push("/finance")} />
+        <KpiCard wide={wide} dot={C.success} label="Entradas" value={money(monthIncome, data.currency)} detail="Receitas deste mês" onPress={() => router.push("/finance")} />
+        <KpiCard wide={wide} dot={C.danger} label="Saídas" value={money(monthExpense, data.currency)} detail={monthIncome > 0 ? `${Math.round((monthExpense / monthIncome) * 100)}% das entradas até agora` : "Despesas deste mês"} onPress={() => router.push("/finance")} />
+      </View>
+      <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
+        <Card style={{ flex: wide ? 1.6 : undefined, gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1 }}><Text style={pillarTitle}>Evolução do saldo</Text><Text style={pillarDetail}>Saldo acumulado · {range === "Semana" ? "últimos 7 dias" : "últimos 30 dias"}</Text></View>
+            <View style={rangePill}>
+              {(["Semana", "Mês"] as const).map((r) => <Pressable key={r} onPress={() => setRange(r)} accessibilityRole="radio" accessibilityState={{ selected: range === r }} style={[rangeBtn, range === r ? { backgroundColor: C.green } : null]}><Text style={[rangeText, range === r ? { color: "#FFFFFF" } : null]}>{r}</Text></Pressable>)}
+            </View>
+          </View>
+          <EvolutionChart points={evolution} currency={data.currency} />
+          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
+        </Card>
+        <Card style={{ flex: wide ? 1 : undefined, gap: 10 }}>
+          <View><Text style={pillarTitle}>Próximos vencimentos</Text><Text style={pillarDetail}>Contas para não esquecer</Text></View>
+          {dueItems.length ? dueItems.slice(0, 4).map((item) => <View key={item.key} style={dueRow}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.days < 0 ? `Atrasada há ${Math.abs(item.days)} dias` : item.days === 0 ? "Vence hoje" : item.days === 1 ? "Vence amanhã" : `Vence em ${item.days} dias`} · {item.detail}</Text></View>
+            <View style={{ alignItems: "flex-end", gap: 5 }}>
+              <Text style={{ color: C.ink, fontFamily: SANS, fontSize: 14, fontWeight: "800" }}>{money(item.amount, data.currency)}</Text>
+              {item.onPay ? <Pressable onPress={item.onPay} accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como paga`} style={smallBtn}><Text style={smallBtnText}>Pagar</Text></Pressable> : <View style={duePill}><Text style={duePillText}>{item.days < 0 ? "atrasada" : `em ${item.days} d`}</Text></View>}
+            </View>
+          </View>) : <Text style={pillarDetail}>Nada vencendo nos próximos dias. Semana tranquila.</Text>}
+          <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
+        </Card>
+      </View>
+      <PhraseCapture onSaved={showToast} />
+      <View style={{ flexDirection: "row", gap: 9 }}>
+        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
+        <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
+      </View>
+      <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
+        <MaterialCommunityIcons name="head-lightbulb-outline" size={22} color={C.green} />
+        <View style={{ flex: 1 }}><Text style={pillarTitle}>Segundo cérebro</Text><Text style={pillarDetail}>Despeje tudo o que está na cabeça. O Dá Conta separa em tarefas, compromissos e anotações.</Text></View>
+        <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />
+      </Pressable>
+      <OverdueBanner />
       {showFirstSteps ? <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <MaterialCommunityIcons name="flag-checkered" size={20} color={C.green} />
@@ -161,93 +221,59 @@ export function DashboardScreen() {
           {item.done ? null : <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />}
         </Pressable>)}
       </Card> : null}
-      <View style={{ flexDirection: "row", gap: 9 }}>
-        <SummaryKpi icon="wallet-outline" label="Saldo do mês" value={hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem registros"} detail={hasMoneyThisMonth ? "Entradas menos saídas" : "Toque para começar"} tone="green" onPress={() => router.push("/finance")} />
-        <SummaryKpi icon="calendar-alert" label="Contas da semana" value={dueItems.length ? money(dueItems.reduce((sum, item) => sum + item.amount, 0), data.currency) : "Nada vencendo"} detail={dueItems.length ? `${dueItems.length} ${dueItems.length === 1 ? "conta" : "contas"} para olhar` : "Semana tranquila"} tone={dueItems.some((item) => item.days < 0) ? "danger" : "amber"} onPress={() => router.push("/finance")} />
-        <SummaryKpi icon="heart-pulse" label="Hábitos de hoje" value={plannedHabits.length ? `${doneToday}/${plannedHabits.length}` : "Nenhum hoje"} detail={plannedHabits.length ? (doneToday === plannedHabits.length ? "Dia completo" : "Feitos até agora") : "Toque para criar"} tone="blue" onPress={() => router.push("/habits")} />
-      </View>
-      <Card style={{ gap: 13 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={[todayIcon, { backgroundColor: C.greenSoft }]}><MaterialCommunityIcons name="chart-bar" size={19} color={C.greenDark} /></View>
-          <View style={{ flex: 1 }}><Text style={pillarTitle}>Entradas e saídas do mês</Text><Text style={pillarDetail}>Resumo rápido do seu dinheiro</Text></View>
-          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver gráficos</Text></Pressable>
-        </View>
-        {hasMoneyThisMonth ? <View style={{ gap: 11 }}>
-          <MoneyBar label="Entradas" value={monthIncome} max={Math.max(monthIncome, monthExpense, 1)} color={C.success} currency={data.currency} />
-          <MoneyBar label="Saídas" value={monthExpense} max={Math.max(monthIncome, monthExpense, 1)} color={C.danger} currency={data.currency} />
-        </View> : <View style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Ainda não há entradas nem saídas neste mês.</Text><PrimaryButton title="Adicionar primeira despesa" icon="plus" onPress={() => setQuickOpen(true)} /></View>}
-      </Card>
-      <PhraseCapture onSaved={showToast} />
-      <View style={{ flexDirection: "row", gap: 9 }}>
-        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
-        <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
-      </View>
-      <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
-        <MaterialCommunityIcons name="head-lightbulb-outline" size={22} color={C.green} />
-        <View style={{ flex: 1 }}><Text style={pillarTitle}>Segundo cérebro</Text><Text style={pillarDetail}>Despeje tudo o que está na cabeça. O Dá Conta separa em tarefas, compromissos e anotações.</Text></View>
-        <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />
-      </Pressable>
-      <OverdueBanner />
-      <Pressable onPress={() => router.push("/finance")} accessibilityRole="button" style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
-        <Card style={{ backgroundColor: C.greenDeep, borderColor: C.greenDeep, padding: 22, gap: 7, overflow: "hidden" }}>
-          <View pointerEvents="none" style={heroGlow} />
-          <View pointerEvents="none" style={heroGlowSmall} />
-          <Text style={heroEyebrow}>SALDO DO MÊS</Text>
-          {hasMoneyThisMonth ? <Text style={heroValue}>{money(monthlyBalance, data.currency)}</Text>
-            : <Text style={[heroValue, { fontSize: 20, lineHeight: 26 }]}>Ainda não há movimentos este mês</Text>}
-          <Text style={heroSub}>{dueItems.length ? `${dueItems.length} ${dueItems.length === 1 ? "conta vence" : "contas vencem"} nos próximos dias · ${money(dueItems.reduce((sum, item) => sum + item.amount, 0), data.currency)}` : hasMoneyThisMonth ? "Nenhuma conta vencendo nos próximos dias." : "Registre um gasto ou o seu salário e o saldo aparece aqui. Toque para abrir Finanças."}</Text>
-        </Card>
-      </Pressable>
-      {dueItems.length ? <View style={{ gap: 9 }}>
-        <SectionTitle title="Vence logo" action="Contas fixas" onAction={() => router.push("/finance")} />
-        {dueItems.slice(0, 3).map((item) => <View key={item.key} style={todayRow}>
-          <View style={[todayIcon, { backgroundColor: item.days < 0 ? C.dangerSoft : C.amberSoft }]}><MaterialCommunityIcons name="calendar-alert" size={18} color={item.days < 0 ? C.danger : "#80611E"} /></View>
-          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{money(item.amount, data.currency)} · {item.days < 0 ? `atrasada há ${Math.abs(item.days)} d` : item.days === 0 ? "vence hoje" : item.days === 1 ? "vence amanhã" : `vence em ${item.days} d`} · {item.detail}</Text></View>
-          {item.onPay ? <Pressable onPress={item.onPay} accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como paga`} style={smallBtn}><Text style={smallBtnText}>Pagar</Text></Pressable> : null}
-        </View>)}
-      </View> : null}
-      <View style={{ gap: 9 }}>
-        <SectionTitle title="Hábitos de hoje" action="Ver todos" onAction={() => router.push("/habits")} />
-        {plannedHabits.length ? <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={[pillarDetail, { fontSize: 12, color: C.ink, fontWeight: "700" }]}>{doneToday}/{plannedHabits.length} feitos hoje{doneToday === plannedHabits.length ? " · dia completo!" : ""}</Text>
-            {streak > 0 ? <View style={streakPill}><MaterialCommunityIcons name="fire" size={14} color="#B5541B" /><Text style={streakText}>{streak} {streak === 1 ? "dia" : "dias"} seguidos</Text></View> : null}
+      <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
+        <Card style={{ flex: 1, gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flex: 1 }}><Text style={pillarTitle}>Hábitos de hoje</Text><Text style={pillarDetail}>{plannedHabits.length ? `${doneToday} de ${plannedHabits.length} concluídos · toque para marcar` : "Nenhum hábito para hoje"}</Text></View>
+            {streak > 0 ? <View style={streakPill}><MaterialCommunityIcons name="fire" size={14} color="#B5541B" /><Text style={streakText}>{streak} {streak === 1 ? "dia" : "dias"}</Text></View> : null}
           </View>
-          <ProgressBar value={doneToday} max={plannedHabits.length} />
-        </View> : null}
-        {plannedHabits.length ? plannedHabits.slice(0, 4).map((habit) => { const done = completed.includes(habit.id); return <Pressable key={habit.id} onPress={() => toggleHabit(habit.id)} accessibilityRole="checkbox" accessibilityState={{ checked: done }} style={todayRow}>
-          <Pop active={done}><MaterialCommunityIcons name={done ? "checkbox-marked-circle" : "checkbox-blank-circle-outline"} size={24} color={done ? C.success : C.muted} /></Pop>
-          <Text style={[pillarTitle, { flex: 1, textDecorationLine: done ? "line-through" : "none", color: done ? C.muted : C.ink }]}>{habit.name}</Text>
-          <Text style={pillarDetail}>{habit.reminderTime}</Text>
-        </Pressable>; }) : <Card style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Nenhum hábito para hoje. Comece com um simples, como beber água ou ler 10 páginas.</Text><PrimaryButton title="Criar meu primeiro hábito" tone="light" icon="plus" onPress={() => openCapture("habit")} /></Card>}
+          {plannedHabits.length ? <ProgressBar value={doneToday} max={plannedHabits.length} /> : null}
+          {plannedHabits.length ? plannedHabits.slice(0, 5).map((habit) => { const done = completed.includes(habit.id); return <Pressable key={habit.id} onPress={() => toggleHabit(habit.id)} accessibilityRole="checkbox" accessibilityState={{ checked: done }} style={dueRow}>
+            <View style={{ flex: 1, minWidth: 0 }}><Text style={[pillarTitle, { textDecorationLine: done ? "line-through" : "none", color: done ? C.muted : C.ink }]}>{habit.name}</Text><Text style={pillarDetail}>{habit.reminderTime || "Sem horário"}</Text></View>
+            <Pop active={done}><View style={[checkBox, done ? { backgroundColor: C.success, borderColor: C.success } : null]}>{done ? <MaterialCommunityIcons name="check" size={22} color="#FFFFFF" /> : null}</View></Pop>
+          </Pressable>; }) : <View style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Comece com um simples, como beber água ou ler 10 páginas.</Text><PrimaryButton title="Criar meu primeiro hábito" tone="light" icon="plus" onPress={() => openCapture("habit")} /></View>}
+          <Pressable onPress={() => router.push("/habits")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver hábitos →</Text></Pressable>
+        </Card>
+        <Card style={{ flex: 1, gap: 10 }}>
+          <View><Text style={pillarTitle}>Tarefas pendentes</Text><Text style={pillarDetail}>{openTasks.length} {openTasks.length === 1 ? "tarefa" : "tarefas"} em aberto · toque para concluir</Text></View>
+          {tasksToday.length || studySoon.length ? <>
+            {tasksToday.slice(0, 4).map((task) => <View key={task.id} style={dueRow}>
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{task.title}</Text><Text style={pillarDetail}>{task.dueDate < today ? `Atrasada desde ${displayDate(task.dueDate)}` : "Prazo hoje"}</Text></View>
+              <Pressable onPress={() => completeTask(task.id)} accessibilityRole="button" accessibilityLabel={`Concluir ${task.title}`} style={checkBox} />
+            </View>)}
+            {studySoon.map((item) => <View key={item.id} style={dueRow}>
+              <View style={[todayIcon, { backgroundColor: C.blueSoft }]}><MaterialCommunityIcons name={item.kind === "exam" ? "school-outline" : "book-open-variant"} size={18} color={C.blue} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.kind === "exam" ? "Prova" : item.kind === "reading" ? "Leitura" : "Trabalho"} · {displayDate(item.dueDate)}</Text></View>
+            </View>)}
+          </> : <Text style={pillarDetail}>Nada vencendo hoje. Aproveite ou crie a próxima tarefa.</Text>}
+          <View style={{ flexDirection: "row", gap: 16 }}>
+            <Pressable onPress={() => router.push("/tasks")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver tarefas →</Text></Pressable>
+            <Pressable onPress={() => router.push({ pathname: "/tasks", params: { section: "Estudos" } })} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Estudos e Pomodoro →</Text></Pressable>
+          </View>
+        </Card>
       </View>
-      {tasksToday.length || studySoon.length ? <View style={{ gap: 9 }}>
-        <SectionTitle title="Para fazer" action="Tarefas" onAction={() => router.push("/tasks")} />
-        {tasksToday.slice(0, 3).map((task) => <View key={task.id} style={todayRow}>
-          <Pressable onPress={() => completeTask(task.id)} accessibilityRole="button" accessibilityLabel={`Concluir ${task.title}`}><MaterialCommunityIcons name="checkbox-blank-outline" size={23} color={C.green} /></Pressable>
-          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{task.title}</Text><Text style={pillarDetail}>{task.dueDate < today ? `Atrasada desde ${displayDate(task.dueDate)}` : "Prazo hoje"}</Text></View>
-        </View>)}
-        {studySoon.map((item) => <View key={item.id} style={todayRow}>
-          <View style={[todayIcon, { backgroundColor: C.blueSoft }]}><MaterialCommunityIcons name={item.kind === "exam" ? "school-outline" : "book-open-variant"} size={18} color={C.blue} /></View>
-          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{item.title}</Text><Text style={pillarDetail}>{item.kind === "exam" ? "Prova" : item.kind === "reading" ? "Leitura" : "Trabalho"} · {displayDate(item.dueDate)}</Text></View>
-        </View>)}
-      </View> : null}
+      <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
+        <CalendarCard now={now} dueDays={dueItems.map((i) => i.days)} />
+        <Card style={{ flex: 1, gap: 10 }}>
+          <View><Text style={pillarTitle}>Atividades recentes</Text><Text style={pillarDetail}>O que já aconteceu por aqui</Text></View>
+          {activities.length ? activities.map((a) => <View key={a.key} style={dueRow}>
+            <MaterialCommunityIcons name={a.icon as never} size={20} color={a.color} />
+            <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={pillarTitle}>{a.title}</Text><Text style={pillarDetail}>{a.detail}</Text></View>
+            {a.amount ? <Text style={{ color: a.color, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>{a.amount}</Text> : null}
+          </View>) : <Text style={pillarDetail}>Suas atividades aparecem aqui quando você registrar algo.</Text>}
+        </Card>
+      </View>
       <Card style={{ flexDirection: "row", gap: 11, alignItems: "flex-start", backgroundColor: C.blueSoft, borderColor: "transparent" }}>
         <MaterialCommunityIcons name="lightbulb-on-outline" size={20} color={C.blueDark} />
         <View style={{ flex: 1, gap: 4 }}><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>DICA PARA VOCÊ</Text><Text style={{ color: C.ink, fontFamily: SANS, fontSize: 13, lineHeight: 19 }}>{tip}</Text><View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>{tipGo ? <Pressable onPress={() => router.push(tipGo.path)} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>{tipGo.label} →</Text></Pressable> : null}{!data.profile.occupation && !data.profile.interests.length ? <Pressable onPress={() => router.push("/support")} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "700" }}>Personalizar dicas</Text></Pressable> : null}</View></View>
       </Card>
-      <Pressable onPress={() => router.push("/insights")} accessibilityRole="button" style={({ pressed }) => [todayRow, { opacity: pressed ? 0.8 : 1 }]}>
-        <View style={[todayIcon, { backgroundColor: C.greenSoft }]}><MaterialCommunityIcons name="chart-box-outline" size={19} color={C.green} /></View>
-        <View style={{ flex: 1 }}><Text style={pillarTitle}>Gráficos</Text><Text style={pillarDetail}>Dinheiro, hábitos, água e tarefas em gráficos</Text></View>
-        <MaterialCommunityIcons name="chevron-right" size={20} color={C.muted} />
-      </Pressable>
       <View style={{ gap: 12 }}>
-        <SectionTitle title="Seus pilares" />
+        <SectionTitle title="Suas áreas" />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <PillarCard wide={widePillars} tone="notes" icon="note-text-outline" title="Anotações" metric={loading ? "Carregando" : `${data.notes.length} ${data.notes.length === 1 ? "nota" : "notas"}`} detail={loading ? "Preparando seus dados locais" : "Ideias salvas e pesquisáveis"} onPress={() => router.push("/notes")} />
-          <PillarCard wide={widePillars} tone="money" icon="wallet-outline" title="Finanças" metric={loading ? "Carregando" : hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem movimentos este mês"} detail={loading ? "Preparando seus dados locais" : "Saldo deste mês · contas fixas, cartão e metas"} onPress={() => router.push("/finance")} />
-          <PillarCard wide={widePillars} tone="routine" icon="heart-pulse" title="Hábitos & Saúde" metric={loading ? "Carregando" : plannedHabits.length ? `${completed.filter((id) => plannedHabits.some((habit) => habit.id === id)).length}/${plannedHabits.length} rotinas` : `${data.healthLogs.filter((log) => log.date === today).length} registros de saúde`} detail={loading ? "Preparando seus dados locais" : "Check-ins, água e atividades do dia"} onPress={() => router.push("/habits")} />
-          <PillarCard wide={widePillars} tone="tasks" icon="checkbox-marked-circle-outline" title="Tarefas" metric={loading ? "Carregando" : tasksDue ? `${tasksDue} para hoje ou atrasadas` : `${openTasks.length} em aberto`} detail={loading ? "Preparando seus dados locais" : "Prioridades, próximos prazos e backlog"} onPress={() => router.push("/tasks")} />
+          <PillarCard wide={widePillars} tone="money" icon="wallet-outline" title="Financeiro" metric={loading ? "Carregando" : hasMoneyThisMonth ? money(monthlyBalance, data.currency) : "Sem movimentos este mês"} detail={loading ? "Preparando seus dados locais" : "Contas, cartões, metas e dívidas"} onPress={() => router.push("/finance")} />
+          <PillarCard wide={widePillars} tone="routine" icon="heart-pulse" title="Hábitos & Saúde" metric={loading ? "Carregando" : plannedHabits.length ? `${doneToday}/${plannedHabits.length} rotinas` : `${data.healthLogs.filter((log) => log.date === today).length} registros de saúde`} detail={loading ? "Preparando seus dados locais" : "Check-ins, água e atividades do dia"} onPress={() => router.push("/habits")} />
+          <PillarCard wide={widePillars} tone="tasks" icon="checkbox-marked-circle-outline" title="Tarefas e Estudos" metric={loading ? "Carregando" : tasksDue ? `${tasksDue} para hoje ou atrasadas` : `${openTasks.length} em aberto`} detail={loading ? "Preparando seus dados locais" : "Prioridades, provas e Pomodoro"} onPress={() => router.push("/tasks")} />
         </View>
       </View>
       <AppModal visible={captureOpen} title="O que você quer adicionar?" subtitle="Escolha um tipo de registro. Você pode completar os detalhes no formulário seguinte." onClose={() => setCaptureOpen(false)}>
@@ -263,22 +289,63 @@ export function DashboardScreen() {
   );
 }
 
-function SummaryKpi({ icon, label, value, detail, tone, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; label: string; value: string; detail: string; tone: "green" | "amber" | "danger" | "blue"; onPress: () => void }) {
-  const tones = { green: { bg: C.successSoft, color: C.successDark }, amber: { bg: C.amberSoft, color: C.amberText }, danger: { bg: C.dangerSoft, color: C.danger }, blue: { bg: C.blueSoft, color: C.blueDark } } as const;
-  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`} style={({ pressed }) => [{ flex: 1, minWidth: 0, opacity: pressed ? 0.82 : 1 }]}>
-    <Card style={{ minHeight: 112, gap: 8, padding: 13 }}>
-      <View style={[todayIcon, { width: 36, height: 36, borderRadius: 12, backgroundColor: tones[tone].bg }]}><MaterialCommunityIcons name={icon} size={18} color={tones[tone].color} /></View>
-      <View style={{ gap: 2 }}><Text numberOfLines={1} style={kpiLabel}>{label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={kpiValue}>{value}</Text><Text numberOfLines={2} style={pillarDetail}>{detail}</Text></View>
+function KpiCard({ dot, label, value, detail, valueColor, onPress, wide }: { dot: string; label: string; value: string; detail: string; valueColor?: string; onPress: () => void; wide?: boolean }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: wide ? "30%" : "100%", minWidth: 0, opacity: pressed ? 0.85 : 1 }]}>
+    <Card style={{ minHeight: 104, gap: 6, padding: 18 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /><Text style={kpiLabel}>{label}</Text></View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[kpiValue, valueColor ? { color: valueColor } : null]}>{value}</Text>
+      <Text numberOfLines={2} style={pillarDetail}>{detail}</Text>
     </Card>
   </Pressable>;
 }
 
-function MoneyBar({ label, value, max, color, currency }: { label: string; value: number; max: number; color: string; currency: string }) {
-  const pct = Math.max(value > 0 ? 4 : 0, Math.min(100, (value / max) * 100));
-  return <View style={{ gap: 6 }}>
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}><Text style={[pillarTitle, { fontSize: 13 }]}>{label}</Text><Text style={{ color, fontFamily: SANS, fontSize: 14, fontWeight: "800" }}>{money(value, currency)}</Text></View>
-    <View accessibilityLabel={`${label}: ${money(value, currency)}`} style={{ height: 10, borderRadius: 999, backgroundColor: C.line, overflow: "hidden" }}><View style={{ width: `${pct}%`, height: "100%", borderRadius: 999, backgroundColor: color }} /></View>
+function EvolutionChart({ points, currency }: { points: { label: string; value: number }[]; currency: string }) {
+  const W = 640, H = 190, PAD = 14;
+  const values = points.map((p) => p.value);
+  const min = Math.min(0, ...values), max = Math.max(0, ...values);
+  const span = max - min || 1;
+  const x = (i: number) => PAD + (i / Math.max(1, points.length - 1)) * (W - PAD * 2);
+  const y = (v: number) => H - 26 - ((v - min) / span) * (H - 56);
+  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
+  const area = `M ${x(0)},${y(points[0]?.value ?? 0)} ` + points.map((p, i) => `L ${x(i)},${y(p.value)}`).join(" ") + ` L ${x(points.length - 1)},${H - 26} L ${x(0)},${H - 26} Z`;
+  const last = points[points.length - 1];
+  return <View>
+    <Svg width="100%" height={190} viewBox={`0 0 ${W} ${H}`} accessibilityLabel={`Evolução do saldo: ${money(last?.value ?? 0, currency)}`}>
+      <Defs><SvgGradient id="evo" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.green} stopOpacity="0.32" /><Stop offset="1" stopColor={C.violet} stopOpacity="0.03" /></SvgGradient></Defs>
+      {[0.25, 0.5, 0.75].map((f) => <Polyline key={f} points={`${PAD},${H * f} ${W - PAD},${H * f}`} stroke={C.line} strokeWidth="1" />)}
+      <Path d={area} fill="url(#evo)" />
+      <Polyline points={line} fill="none" stroke={C.green} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+      {points.map((p, i) => i % Math.ceil(points.length / 7) === 0 || i === points.length - 1 ? <Circle key={i} cx={x(i)} cy={y(p.value)} r={i === points.length - 1 ? 6 : 4} fill={i === points.length - 1 ? C.violet : "#FFFFFF"} stroke={C.green} strokeWidth="2.5" /> : null)}
+    </Svg>
+    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      {points.filter((_, i) => i % Math.ceil(points.length / 7) === 0 || i === points.length - 1).map((p, i) => <Text key={i} style={{ color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>{p.label}</Text>)}
+    </View>
+    <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 12, marginTop: 6 }}>● Saldo acumulado · <Text style={{ color: C.violetDark, fontWeight: "800" }}>{money(last?.value ?? 0, currency)}</Text></Text>
   </View>;
+}
+
+function CalendarCard({ now, dueDays }: { now: Date; dueDays: number[] }) {
+  const year = now.getFullYear(), month = now.getMonth();
+  const first = new Date(year, month, 1).getDay();
+  const total = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: total }, (_, i) => i + 1)];
+  const monthName = now.toLocaleDateString("pt-BR", { month: "long" });
+  return <Card style={{ flex: 1, gap: 10 }}>
+    <View><Text style={pillarTitle}>Calendário — {monthName}</Text><Text style={pillarDetail}>Hoje em azul · vencimentos com ponto laranja</Text></View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <Text key={i} style={{ width: "14.28%", textAlign: "center", color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "800", paddingVertical: 4 }}>{d}</Text>)}
+      {cells.map((day, i) => {
+        const isToday = day === now.getDate();
+        const hasDue = day !== null && dueDays.some((d) => { const dt = new Date(now); dt.setDate(dt.getDate() + d); return dt.getDate() === day && dt.getMonth() === month; });
+        return <View key={i} style={{ width: "14.28%", alignItems: "center", paddingVertical: 3 }}>
+          <View style={{ width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: isToday ? C.green : day ? "#F1F4FA" : "transparent" }}>
+            <Text style={{ color: isToday ? "#FFFFFF" : C.inkSoft, fontFamily: SANS, fontSize: 12, fontWeight: isToday ? "800" : "600" }}>{day ?? ""}</Text>
+          </View>
+          {hasDue && !isToday ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: "#E08A00", marginTop: 2 }} /> : <View style={{ height: 7 }} />}
+        </View>;
+      })}
+    </View>
+  </Card>;
 }
 
 function ProgressBar({ value, max }: { value: number; max: number }) {
@@ -310,7 +377,14 @@ const heroEyebrow = { color: "rgba(255,255,255,0.72)", fontFamily: SANS, fontSiz
 const heroSub = { color: "rgba(255,255,255,0.84)", fontFamily: SANS, fontSize: 14, lineHeight: 20, maxWidth: 620 };
 const pillarIcon = { width: 47, height: 47, borderRadius: 16, backgroundColor: C.greenSoft, alignItems: "center" as const, justifyContent: "center" as const };
 const kpiLabel = { color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 0.2 };
-const kpiValue = { color: C.ink, fontFamily: SANS, fontSize: 18, lineHeight: 22, fontWeight: "800" as const, letterSpacing: -0.4 };
+const kpiValue = { color: C.ink, fontFamily: SANS, fontSize: 27, lineHeight: 32, fontWeight: "800" as const, letterSpacing: -0.8 };
+const rangePill = { flexDirection: "row" as const, backgroundColor: "#EEF1F8", borderRadius: 999, padding: 3 };
+const rangeBtn = { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 };
+const rangeText = { color: C.muted, fontFamily: SANS, fontSize: 12, fontWeight: "800" as const };
+const dueRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line };
+const duePill = { backgroundColor: C.violetSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 };
+const duePillText = { color: "#B54708", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const };
+const checkBox = { width: 40, height: 40, borderRadius: 13, borderWidth: 2, borderColor: C.line, backgroundColor: "#F1F4FA", alignItems: "center" as const, justifyContent: "center" as const };
 const pillarTitle = { color: C.ink, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const, letterSpacing: -0.2 };
 const pillarMetric = { color: C.greenDark, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
 const pillarDetail = { color: C.muted, fontFamily: SANS, fontSize: 12, lineHeight: 17 };

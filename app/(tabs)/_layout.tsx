@@ -1,4 +1,4 @@
-import { Redirect, Tabs, router, usePathname } from "expo-router";
+import { Redirect, Tabs, router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type ColorValue } from "react-native";
@@ -19,18 +19,21 @@ import { ToastHost, toast } from "@/lib/toast";
 type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 /** Navegação principal no computador: cada área mantém a cor do seu pilar. */
-const BINDER_TABS: { path: string; label: string; icon: Icon; pillar: Pillar }[] = [
-  { path: "/", label: "Hoje", icon: "white-balance-sunny", pillar: "today" },
-  { path: "/finance", label: "Finanças", icon: "wallet-outline", pillar: "money" },
-  { path: "/habits", label: "Hábitos & Saúde", icon: "heart-pulse", pillar: "routine" },
+const BINDER_TABS: { path: string; label: string; icon: Icon; pillar: Pillar; section?: string }[] = [
+  { path: "/", label: "Visão geral", icon: "view-dashboard-outline", pillar: "today" },
+  { path: "/finance", label: "Financeiro", icon: "wallet-outline", pillar: "money" },
+  { path: "/finance", label: "Contas", icon: "calendar-alert", pillar: "money", section: "Contas fixas" },
+  { path: "/finance", label: "Cartões", icon: "credit-card-outline", pillar: "money", section: "Cartão" },
+  { path: "/habits", label: "Hábitos", icon: "heart-pulse", pillar: "routine" },
   { path: "/tasks", label: "Tarefas", icon: "checkbox-marked-circle-outline", pillar: "tasks" },
+  { path: "/tasks", label: "Estudos", icon: "school-outline", pillar: "tasks", section: "Estudos" },
+  { path: "/insights", label: "Relatórios", icon: "chart-box-outline", pillar: "money" },
   { path: "/notes", label: "Anotações", icon: "note-text-outline", pillar: "notes" },
   { path: "/planilha", label: "Planilha", icon: "table-large", pillar: "money" },
   { path: "/ferramentas", label: "Ferramentas", icon: "calculator-variant-outline", pillar: "money" },
 ];
 /** Atalhos secundários da barra lateral. */
 const UTILITY_LINKS: { path: string; label: string; icon: Icon }[] = [
-  { path: "/insights", label: "Gráficos", icon: "chart-box-outline" },
   { path: "/reminders", label: "Lembretes", icon: "bell-outline" },
   { path: "/plans", label: "Dá Conta Pro", icon: "star-four-points-outline" },
   { path: "/support", label: "Ajuda e feedback", icon: "lifebuoy" },
@@ -45,6 +48,7 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const pathname = usePathname();
+  const searchParams = useGlobalSearchParams<{ section?: string }>();
   const { data, loading, storageReady, storageError, retryStorage, recoverStorage, updateData } = useAppData();
   const bottomPadding = Platform.OS === "web" ? 11 : Math.max(insets.bottom, 8);
   const desktop = Platform.OS === "web" && width >= 1024;
@@ -73,13 +77,13 @@ export default function TabLayout() {
     headerShown: false,
     tabBarButton: HapticTab,
     tabBarLabelStyle: { fontSize: 11, fontWeight: "800", marginTop: 1 },
-    tabBarStyle: desktop ? { display: "none" } : { position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), paddingTop: 8, paddingBottom: 8, height: 68, backgroundColor: C.surface, borderColor: C.line, borderWidth: 1, borderTopWidth: 1, borderRadius: 24, shadowColor: C.shadow, shadowOpacity: 0.14, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
+    tabBarStyle: desktop ? { display: "none" } : { position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), paddingTop: 8, paddingBottom: 8, height: 68, backgroundColor: C.surface, borderColor: C.line, borderWidth: 1, borderTopWidth: 1, borderRadius: 26, shadowColor: C.violet, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
   }}>
-    <Tabs.Screen name="index" options={{ title: "Hoje", tabBarActiveTintColor: PILLARS.today.text, tabBarIcon: tabIcon("white-balance-sunny", "today") }} />
-    <Tabs.Screen name="finance" options={{ title: "Finanças", tabBarActiveTintColor: PILLARS.money.text, tabBarIcon: tabIcon("wallet-outline", "money") }} />
-    <Tabs.Screen name="habits" options={{ title: "Hábitos", tabBarActiveTintColor: PILLARS.routine.text, tabBarIcon: tabIcon("heart-outline", "routine") }} />
-    <Tabs.Screen name="tasks" options={{ title: "Tarefas", tabBarActiveTintColor: PILLARS.tasks.text, tabBarIcon: tabIcon("checkbox-marked-circle-outline", "tasks") }} />
-    <Tabs.Screen name="more" options={{ title: "Mais", tabBarActiveTintColor: C.ink, tabBarLabelStyle: { fontSize: 11, fontWeight: "800", marginTop: 1, color: inMore ? C.ink : C.muted }, tabBarIcon: tabIcon("dots-horizontal-circle-outline", "neutral", inMore) }} />
+    <Tabs.Screen name="index" options={{ title: "Visão geral", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("white-balance-sunny", "today") }} />
+    <Tabs.Screen name="finance" options={{ title: "Financeiro", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("wallet-outline", "money") }} />
+    <Tabs.Screen name="habits" options={{ title: "Hábitos", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("heart-outline", "routine") }} />
+    <Tabs.Screen name="tasks" options={{ title: "Tarefas", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("checkbox-marked-circle-outline", "tasks") }} />
+    <Tabs.Screen name="more" options={{ title: "Mais", tabBarActiveTintColor: C.green, tabBarLabelStyle: { fontSize: 11, fontWeight: "800", marginTop: 1, color: inMore ? C.green : C.muted }, tabBarIcon: tabIcon("dots-horizontal-circle-outline", "neutral", inMore) }} />
     <Tabs.Screen name="notes" options={{ href: null }} />
     <Tabs.Screen name="planilha" options={{ href: null }} />
     <Tabs.Screen name="ferramentas" options={{ href: null }} />
@@ -122,15 +126,15 @@ export default function TabLayout() {
         <Text style={sidebarQuickText}>Registro rápido</Text>
       </Pressable>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={sidebarScroll}>
-        <Text style={sidebarSection}>ORGANIZAR</Text>
+        <Text style={sidebarSection}>MENU</Text>
         <View accessibilityRole="tablist" style={{ gap: 4 }}>
           {BINDER_TABS.map((t) => {
-            const active = isActive(t.path, pathname);
+            const active = isActive(t.path, pathname) && (t.section ? searchParams.section === t.section : !(t.path === "/finance" || t.path === "/tasks") || !searchParams.section);
             const pillar = PILLARS[t.pillar];
-            return <Pressable key={t.path} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push(t.path as never)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: "rgba(255,255,255,0.08)" } : null]}>
-              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.09)" }]}>
-                <MaterialCommunityIcons name={t.icon} size={19} color={active ? "#FFFFFF" : "#C7D2F5"} />
+            return <Pressable key={t.label} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-current={active ? "page" : undefined} accessibilityLabel={t.label} onPress={() => router.push((t.section ? { pathname: t.path, params: { section: t.section } } : t.path) as never)}
+              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.green, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
+                <MaterialCommunityIcons name={t.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
               </View>
               <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: "#FFFFFF" } : null]}>{t.label}</Text>
               {active ? <View style={[sidebarDot, { backgroundColor: C.violet }]} /> : null}
@@ -142,9 +146,9 @@ export default function TabLayout() {
           {UTILITY_LINKS.map((u) => {
             const active = isActive(u.path, pathname);
             return <Pressable key={u.path} accessibilityRole="link" accessibilityLabel={u.label} aria-current={active ? "page" : undefined} onPress={() => router.push(u.path as never)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.violet, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: "rgba(255,255,255,0.08)" } : null]}>
-              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.09)" }]}>
-                <MaterialCommunityIcons name={u.icon} size={19} color={active ? "#FFFFFF" : "#C7D2F5"} />
+              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarItem, active ? { backgroundColor: C.violet, shadowColor: C.violet, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : hovered ? { backgroundColor: C.greenSoft } : null]}>
+              <View style={[sidebarIcon, { backgroundColor: active ? "rgba(255,255,255,0.22)" : "#EEF1F8" }]}>
+                <MaterialCommunityIcons name={u.icon} size={19} color={active ? "#FFFFFF" : C.muted} />
               </View>
               <Text selectable={false} numberOfLines={1} style={[sidebarLabel, active ? { color: "#FFFFFF" } : null]}>{u.label}</Text>
             </Pressable>;
@@ -152,10 +156,11 @@ export default function TabLayout() {
         </View>
       </ScrollView>
       <View style={sidebarFooter}>
+        <Text style={{ color: C.muted, fontFamily: SANS, fontSize: 11.5, lineHeight: 16 }}>4 áreas em um app só: finanças, hábitos e saúde, tarefas e estudos, organização pessoal.</Text>
         <CloudSyncBadge />
         <Pressable onPress={() => updateData((c) => ({ ...c, themeMode: dark ? "light" : "dark", darkMode: !dark }))} accessibilityRole="switch" accessibilityState={{ checked: dark }} accessibilityLabel="Modo escuro"
-          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarTheme, hovered ? { backgroundColor: "rgba(255,255,255,0.1)" } : null]}>
-          <MaterialCommunityIcons name={dark ? "weather-sunny" : "weather-night"} size={18} color="#C7D2F5" />
+          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [sidebarTheme, hovered ? { backgroundColor: C.greenSoft } : null]}>
+          <MaterialCommunityIcons name={dark ? "weather-sunny" : "weather-night"} size={18} color={C.muted} />
           <Text style={sidebarThemeText}>{dark ? "Modo claro" : "Modo escuro"}</Text>
         </Pressable>
       </View>
@@ -164,8 +169,8 @@ export default function TabLayout() {
   </View></SearchContext.Provider>;
 }
 function TabIcon({ name, pillar, color, on }: { name: Icon; pillar: Pillar; color: ColorValue; on: boolean }) {
-  return <View style={{ width: 46, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: on ? PILLARS[pillar].soft : "transparent" }}>
-    <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? PILLARS[pillar].text : color} />
+  return <View style={{ width: 46, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.green : "transparent", shadowColor: C.violet, shadowOpacity: on ? 0.5 : 0, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+    <MaterialCommunityIcons name={on ? (name.replace("-outline", "") as Icon) : name} size={23} color={on ? "#FFFFFF" : color} />
   </View>;
 }
 
@@ -197,21 +202,21 @@ function StorageRecoveryScreen({ message, onRetry, onRecover }: { message: strin
 }
 
 const desktopShell = { flex: 1, flexDirection: "row" as const, backgroundColor: C.paper };
-const sidebar = { width: 246, backgroundColor: C.navy, borderRightWidth: 1, borderRightColor: "rgba(124,77,255,0.28)", paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, overflow: "hidden" as const };
-const sidebarGlow = { position: "absolute" as const, width: 300, height: 300, borderRadius: 150, right: -180, top: -160, backgroundColor: C.green, opacity: 0.5 };
-const sidebarGlowViolet = { position: "absolute" as const, width: 240, height: 240, borderRadius: 120, left: -150, bottom: -90, backgroundColor: C.violet, opacity: 0.38 };
+const sidebar = { width: 248, backgroundColor: C.surface, borderRightWidth: 1, borderRightColor: C.line, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 18, overflow: "hidden" as const };
+const sidebarGlow = { position: "absolute" as const, width: 300, height: 300, borderRadius: 150, right: -200, top: -180, backgroundColor: C.greenSoft, opacity: 0.9 };
+const sidebarGlowViolet = { position: "absolute" as const, width: 240, height: 240, borderRadius: 120, left: -170, bottom: -110, backgroundColor: C.violetSoft, opacity: 0.9 };
 const sidebarBrand = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 4, marginBottom: 22 };
-const brandName = { color: "#FFFFFF", fontFamily: SANS, fontSize: 22, lineHeight: 26, fontWeight: "800" as const, letterSpacing: -0.55 };
-const brandTagline = { color: "rgba(255,255,255,0.68)", fontFamily: SANS, fontSize: 11.5, lineHeight: 16, marginTop: 2 };
+const brandName = { color: C.ink, fontFamily: SANS, fontSize: 22, lineHeight: 26, fontWeight: "800" as const, letterSpacing: -0.55 };
+const brandTagline = { color: C.muted, fontFamily: SANS, fontSize: 11.5, lineHeight: 16, marginTop: 2 };
 const sidebarQuick = { minHeight: 50, borderRadius: 16, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, marginBottom: 24, cursor: "pointer" as const, shadowColor: "#000000", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 7 } };
 const sidebarQuickText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 14, fontWeight: "800" as const };
 const sidebarScroll = { paddingBottom: 18 };
-const sidebarSection = { color: "rgba(255,255,255,0.52)", fontFamily: SANS, fontSize: 10.5, fontWeight: "800" as const, letterSpacing: 1.35, paddingHorizontal: 10, marginBottom: 8 };
+const sidebarSection = { color: C.muted, fontFamily: SANS, fontSize: 10.5, fontWeight: "800" as const, letterSpacing: 1.35, paddingHorizontal: 10, marginBottom: 8 };
 const sidebarItem = { minHeight: 48, borderRadius: 15, paddingHorizontal: 9, flexDirection: "row" as const, alignItems: "center" as const, gap: 11, cursor: "pointer" as const };
 const sidebarIcon = { width: 34, height: 34, borderRadius: 12, alignItems: "center" as const, justifyContent: "center" as const };
-const sidebarLabel = { flex: 1, minWidth: 0, color: "rgba(255,255,255,0.78)", fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
+const sidebarLabel = { flex: 1, minWidth: 0, color: C.inkSoft, fontFamily: SANS, fontSize: 14, fontWeight: "700" as const };
 const sidebarDot = { width: 7, height: 7, borderRadius: 4 };
-const sidebarFooter = { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)", paddingTop: 14, gap: 10 };
+const sidebarFooter = { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14, gap: 10 };
 const sidebarTheme = { minHeight: 42, borderRadius: 13, paddingHorizontal: 11, flexDirection: "row" as const, alignItems: "center" as const, gap: 9, cursor: "pointer" as const };
-const sidebarThemeText = { color: "rgba(255,255,255,0.82)", fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
+const sidebarThemeText = { color: C.inkSoft, fontFamily: SANS, fontSize: 13, fontWeight: "700" as const };
 const fabStyle = { position: "absolute" as const, right: 18, width: 60, height: 60, borderRadius: 20, backgroundColor: C.violet, alignItems: "center" as const, justifyContent: "center" as const, shadowColor: C.shadow, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 7 };

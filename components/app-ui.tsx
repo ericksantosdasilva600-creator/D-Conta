@@ -9,7 +9,7 @@ import { useAppData } from "@/lib/app-data";
 
 export function Page({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const { width } = useWindowDimensions();
-  const maxWidth = Platform.OS === "web" && width >= 1024 ? 940 : 600;
+  const maxWidth = Platform.OS === "web" && width >= 1024 ? 1080 : 640;
   const inner = <View style={[styles.content, { maxWidth }]}>{children}</View>;
   return (
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
@@ -177,25 +177,25 @@ export function EmptyState({ icon, title, description, action }: { icon: React.C
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.paper, overflow: "hidden" },
-  pageGlow: { position: "absolute", width: 380, height: 380, borderRadius: 190, right: -170, top: -210, backgroundColor: C.greenSoft, opacity: 0.85 },
-  pageGlowSmall: { position: "absolute", width: 220, height: 220, borderRadius: 110, left: -120, top: 240, backgroundColor: C.violetSoft, opacity: 0.75 },
+  pageGlow: { position: "absolute", width: 520, height: 520, borderRadius: 260, right: -220, top: -300, backgroundColor: "#D7E2FF", opacity: 0.95 },
+  pageGlowSmall: { position: "absolute", width: 340, height: 340, borderRadius: 170, left: -190, top: 300, backgroundColor: "#E4DBFF", opacity: 0.9 },
   scrollContent: { flexGrow: 1, alignItems: "center" },
   content: { width: "100%", maxWidth: 600, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34, gap: 22 },
   header: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingTop: 2 },
   eyebrowRow: { alignSelf: "flex-start", maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 11, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   eyebrowMark: { width: 7, height: 7, borderRadius: 4 },
   eyebrow: { flexShrink: 1, fontFamily: SANS, color: C.green, fontWeight: "800", fontSize: 10.5, letterSpacing: 1.15 },
-  title: { color: C.ink, fontFamily: SANS, fontSize: 34, lineHeight: 39, fontWeight: "800", letterSpacing: -1.05 },
+  title: { color: C.ink, fontFamily: SANS, fontSize: 38, lineHeight: 43, fontWeight: "800", letterSpacing: -1.25 },
   subtitle: { color: C.muted, fontFamily: SANS, fontSize: 15, lineHeight: 22, marginTop: 7, maxWidth: 560 },
   brandMark: { backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center", shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   sectionTitle: { color: C.ink, fontFamily: SANS, fontWeight: "800", fontSize: 19, letterSpacing: -0.45 },
   smallLink: { paddingVertical: 5, paddingHorizontal: 3 },
   smallLinkText: { color: C.green, fontFamily: SANS, fontWeight: "800", fontSize: 13 },
-  primaryButton: { minHeight: 54, borderRadius: 17, borderWidth: 1, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, shadowColor: C.shadow, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3 },
+  primaryButton: { minHeight: 56, borderRadius: 18, borderWidth: 1, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, shadowColor: C.shadow, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3 },
   primaryButtonText: { fontFamily: SANS, fontSize: 15, fontWeight: "800", letterSpacing: -0.15 },
   iconButton: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", shadowColor: C.shadow, shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  card: { backgroundColor: C.surface, borderRadius: 22, padding: 18, borderColor: C.line, borderWidth: 1, gap: 13, shadowColor: C.shadow, shadowOpacity: 0.07, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  card: { backgroundColor: C.surface, borderRadius: 26, padding: 20, borderColor: "#E4E9F6", borderWidth: 1, gap: 13, shadowColor: C.shadow, shadowOpacity: 0.1, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 3 },
   tag: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   tagText: { fontFamily: SANS, fontSize: 11, fontWeight: "700" },
   choiceRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },

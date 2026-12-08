@@ -10,6 +10,7 @@ import { toast } from "@/lib/toast";
 import { C, PRIORITY_LABELS, SANS } from "@/lib/design";
 import { createId, displayDate } from "@/lib/format";
 import { IconPicker, SoundPicker } from "@/components/ThemePickers";
+import { useLocalSearchParams } from "expo-router";
 import { iconFor } from "@/lib/themes";
 import { refreshLocalNotifications } from "@/lib/local-notifications";
 
@@ -25,7 +26,9 @@ const EMPTY_DRAFT: Draft = { title: "", description: "", status: "backlog", prio
 
 export function TasksScreen({ autoCreate = false }: { autoCreate?: boolean }) {
   const { data, updateData, loading } = useAppData();
+  const sectionParam = useLocalSearchParams<{ section?: string }>().section;
   const [tab, setTab] = useState("Tarefas");
+  useEffect(() => { if (sectionParam === "Estudos") setTab("Estudos"); else if (sectionParam === "Tarefas") setTab("Tarefas"); }, [sectionParam]);
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [priorityFilter, setPriorityFilter] = useState<Priority | "all">("all");
   const [query, setQuery] = useState("");
