@@ -8,7 +8,7 @@ import { C, SANS } from "@/lib/design";
 import { localDateKey, localDayOf, money } from "@/lib/format";
 import { addMonths, monthKey, monthLabel, monthSummary } from "@/lib/finance-extra";
 
-const CAT_COLORS = [C.green, C.blue, C.amber, C.coral, C.greenDark, C.blueDark, C.muted];
+const CAT_COLORS = [C.green, C.violet, C.amber, C.coral, C.success, C.blueDark, C.muted];
 const shortMoney = (v: number) => v >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(v).toLocaleString("pt-BR");
 const dayKeys = (n: number) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return localDateKey(d); });
 const weekdayShort = (key: string) => new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(`${key}T12:00:00`)).replace(".", "").slice(0, 3);

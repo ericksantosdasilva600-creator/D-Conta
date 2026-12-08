@@ -4,7 +4,7 @@
 
 /* Acabamento da versão web: foco visível, seleção na cor da marca e rolagem discreta. */
 html {
-  background: #f4f1e8;
+  background: #f6f7fb;
   scroll-behavior: smooth;
 }
 
@@ -14,12 +14,12 @@ body {
 }
 
 ::selection {
-  background: #f2c230;
-  color: #17251f;
+  background: #dbe4ff;
+  color: #17203a;
 }
 
 :focus-visible {
-  outline: 3px solid rgba(20, 116, 91, 0.34);
+  outline: 3px solid rgba(49, 87, 213, 0.4);
   outline-offset: 3px;
 }
 
@@ -31,7 +31,7 @@ select {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(20, 116, 91, 0.34) transparent;
+  scrollbar-color: rgba(49, 87, 213, 0.34) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -40,12 +40,18 @@ select {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(20, 116, 91, 0.3);
+  background: rgba(124, 77, 255, 0.32);
   border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

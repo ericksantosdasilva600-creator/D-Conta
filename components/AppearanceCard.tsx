@@ -4,16 +4,16 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Card, Field, PrimaryButton } from "@/components/app-ui";
 import { ACTIVE_PALETTE, C, PALETTES, SANS, paletteColors, readThemeChoice, resolvePalette, saveThemeChoice, type Palette } from "@/lib/design";
 
-const SWATCHES = ["#14745B", "#1F6FB2", "#6A4BC4", "#C2416F", "#C8582B", "#3E6B2F", "#34404A", "#0E8C9A", "#D14B4B", "#8A5A2B", "#2E7D32", "#5C6BC0"];
+const SWATCHES = ["#3157D5", "#14745B", "#1F6FB2", "#6A4BC4", "#C2416F", "#C8582B", "#3E6B2F", "#34404A", "#0E8C9A", "#D14B4B", "#8A5A2B", "#2E7D32", "#5C6BC0"];
 const SWATCH_NAMES = ["Verde", "Azul", "Roxo", "Rosa", "Laranja", "Verde-oliva", "Cinza-escuro", "Azul-petróleo", "Vermelho", "Marrom", "Verde-folha", "Azul-anil"];
 
 export function AppearanceCard() {
   const saved = readThemeChoice();
   const [selected, setSelected] = useState(ACTIVE_PALETTE.id);
-  const [primary, setPrimary] = useState(saved?.primary ?? "#14745B");
+  const [primary, setPrimary] = useState(saved?.primary ?? "#3157D5");
   const [secondary, setSecondary] = useState(saved?.secondary ?? "#2F6F9F");
   const valid = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
-  const preview: Palette = selected === "custom" ? resolvePalette({ palette: "custom", primary: valid(primary) ? primary : "#14745B", secondary: valid(secondary) ? secondary : undefined }) : resolvePalette({ palette: selected });
+  const preview: Palette = selected === "custom" ? resolvePalette({ palette: "custom", primary: valid(primary) ? primary : "#3157D5", secondary: valid(secondary) ? secondary : undefined }) : resolvePalette({ palette: selected });
   const colors = paletteColors(preview);
   const changed = selected !== ACTIVE_PALETTE.id || (selected === "custom" && (primary.toUpperCase() !== ACTIVE_PALETTE.primary || secondary.toUpperCase() !== ACTIVE_PALETTE.secondary));
   if (Platform.OS !== "web") return <Card><Text style={muted}>A troca de cores chega ao app instalado na próxima versão. No site, já está disponível.</Text></Card>;
@@ -23,7 +23,7 @@ export function AppearanceCard() {
       <Text style={strong}>Paleta de cores</Text>
       <Text style={muted}>Escolha as cores do Dá Conta. Vale para este aparelho.</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
-        {[...PALETTES, { id: "custom", name: "Personalizada", primary: valid(primary) ? primary : "#14745B", secondary: valid(secondary) ? secondary : "#2F6F9F", paper: "#FFFFFF" }].map((p) => {
+        {[...PALETTES, { id: "custom", name: "Personalizada", primary: valid(primary) ? primary : "#3157D5", secondary: valid(secondary) ? secondary : "#7C4DFF", paper: "#FFFFFF" }].map((p) => {
           const on = selected === p.id;
           return <Pressable key={p.id} onPress={() => setSelected(p.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Paleta ${p.name}`} style={[option, on ? { borderColor: C.ink, borderWidth: 2 } : null]}>
             <View style={{ flexDirection: "row" }}><View style={[dot, { backgroundColor: p.primary }]} /><View style={[dot, { backgroundColor: p.secondary, marginLeft: -6 }]} /></View>
@@ -35,7 +35,7 @@ export function AppearanceCard() {
       {selected === "custom" ? <View style={{ gap: 10 }}>
         <Text style={label}>Cor principal</Text>
         <SwatchRow value={primary} onPick={setPrimary} />
-        <Field label="Código da cor principal" value={primary} onChangeText={(v) => setPrimary(v.startsWith("#") ? v.slice(0, 7) : `#${v.slice(0, 6)}`)} placeholder="#14745B" autoCapitalize="characters" error={valid(primary) ? undefined : "Use o formato #RRGGBB."} />
+        <Field label="Código da cor principal" value={primary} onChangeText={(v) => setPrimary(v.startsWith("#") ? v.slice(0, 7) : `#${v.slice(0, 6)}`)} placeholder="#3157D5" autoCapitalize="characters" error={valid(primary) ? undefined : "Use o formato #RRGGBB."} />
         <Text style={label}>Cor de apoio (finanças e destaques)</Text>
         <SwatchRow value={secondary} onPick={setSecondary} />
         <Field label="Código da cor de apoio" value={secondary} onChangeText={(v) => setSecondary(v.startsWith("#") ? v.slice(0, 7) : `#${v.slice(0, 6)}`)} placeholder="#2F6F9F" autoCapitalize="characters" error={valid(secondary) ? undefined : "Use o formato #RRGGBB."} />

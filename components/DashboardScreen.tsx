@@ -173,13 +173,13 @@ export function DashboardScreen() {
           <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver gráficos</Text></Pressable>
         </View>
         {hasMoneyThisMonth ? <View style={{ gap: 11 }}>
-          <MoneyBar label="Entradas" value={monthIncome} max={Math.max(monthIncome, monthExpense, 1)} color={C.green} currency={data.currency} />
+          <MoneyBar label="Entradas" value={monthIncome} max={Math.max(monthIncome, monthExpense, 1)} color={C.success} currency={data.currency} />
           <MoneyBar label="Saídas" value={monthExpense} max={Math.max(monthIncome, monthExpense, 1)} color={C.danger} currency={data.currency} />
         </View> : <View style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Ainda não há entradas nem saídas neste mês.</Text><PrimaryButton title="Adicionar primeira despesa" icon="plus" onPress={() => setQuickOpen(true)} /></View>}
       </Card>
       <PhraseCapture onSaved={showToast} />
       <View style={{ flexDirection: "row", gap: 9 }}>
-        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" tone="sun" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
+        <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
         <View style={{ flex: 1 }}><PrimaryButton title="Adicionar" tone="light" onPress={() => setCaptureOpen(true)} icon="plus" disabled={loading} /></View>
       </View>
       <Pressable onPress={() => setBrainOpen(true)} disabled={loading} accessibilityRole="button" accessibilityLabel="Abrir o Segundo cérebro" style={({ pressed }) => [brainRow, { opacity: pressed ? 0.8 : 1 }]}>
@@ -216,7 +216,7 @@ export function DashboardScreen() {
           <ProgressBar value={doneToday} max={plannedHabits.length} />
         </View> : null}
         {plannedHabits.length ? plannedHabits.slice(0, 4).map((habit) => { const done = completed.includes(habit.id); return <Pressable key={habit.id} onPress={() => toggleHabit(habit.id)} accessibilityRole="checkbox" accessibilityState={{ checked: done }} style={todayRow}>
-          <Pop active={done}><MaterialCommunityIcons name={done ? "checkbox-marked-circle" : "checkbox-blank-circle-outline"} size={24} color={done ? C.green : C.muted} /></Pop>
+          <Pop active={done}><MaterialCommunityIcons name={done ? "checkbox-marked-circle" : "checkbox-blank-circle-outline"} size={24} color={done ? C.success : C.muted} /></Pop>
           <Text style={[pillarTitle, { flex: 1, textDecorationLine: done ? "line-through" : "none", color: done ? C.muted : C.ink }]}>{habit.name}</Text>
           <Text style={pillarDetail}>{habit.reminderTime}</Text>
         </Pressable>; }) : <Card style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Nenhum hábito para hoje. Comece com um simples, como beber água ou ler 10 páginas.</Text><PrimaryButton title="Criar meu primeiro hábito" tone="light" icon="plus" onPress={() => openCapture("habit")} /></Card>}
@@ -264,7 +264,7 @@ export function DashboardScreen() {
 }
 
 function SummaryKpi({ icon, label, value, detail, tone, onPress }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; label: string; value: string; detail: string; tone: "green" | "amber" | "danger" | "blue"; onPress: () => void }) {
-  const tones = { green: { bg: C.greenSoft, color: C.greenDark }, amber: { bg: C.amberSoft, color: C.amberText }, danger: { bg: C.dangerSoft, color: C.danger }, blue: { bg: C.blueSoft, color: C.blueDark } } as const;
+  const tones = { green: { bg: C.successSoft, color: C.successDark }, amber: { bg: C.amberSoft, color: C.amberText }, danger: { bg: C.dangerSoft, color: C.danger }, blue: { bg: C.blueSoft, color: C.blueDark } } as const;
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`} style={({ pressed }) => [{ flex: 1, minWidth: 0, opacity: pressed ? 0.82 : 1 }]}>
     <Card style={{ minHeight: 112, gap: 8, padding: 13 }}>
       <View style={[todayIcon, { width: 36, height: 36, borderRadius: 12, backgroundColor: tones[tone].bg }]}><MaterialCommunityIcons name={icon} size={18} color={tones[tone].color} /></View>
@@ -286,7 +286,7 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
 }
 
 function PillarCard({ icon, title, metric, detail, onPress, wide, tone = "routine" }: { icon: React.ComponentProps<typeof MaterialCommunityIcons>["name"]; title: string; metric: string; detail: string; onPress: () => void; wide?: boolean; tone?: "notes" | "money" | "routine" | "tasks" }) {
-  const tones = { notes: { bg: "#ECEBE5", color: "#4F5C56" }, money: { bg: C.blueSoft, color: C.blueDark }, routine: { bg: C.greenSoft, color: C.greenDark }, tasks: { bg: C.amberSoft, color: C.amberText } } as const;
+  const tones = { notes: { bg: "#E9EDF7", color: "#43557E" }, money: { bg: C.blueSoft, color: C.blueDark }, routine: { bg: C.successSoft, color: C.successDark }, tasks: { bg: C.amberSoft, color: C.amberText } } as const;
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${metric}. ${detail}`} style={({ pressed }) => [{ width: wide ? "48.8%" : "100%", opacity: pressed ? 0.82 : 1 }]}>
     <Card style={{ minHeight: 112, flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
       <View style={[pillarIcon, { backgroundColor: tones[tone].bg }]}><MaterialCommunityIcons name={icon} size={21} color={tones[tone].color} /></View>
@@ -305,7 +305,7 @@ function CaptureOption({ icon, title, detail, onPress }: { icon: React.Component
 }
 
 const heroGlow = { position: "absolute" as const, width: 230, height: 230, borderRadius: 115, right: -92, top: -128, backgroundColor: C.green, opacity: 0.5 };
-const heroGlowSmall = { position: "absolute" as const, width: 96, height: 96, borderRadius: 48, right: 72, bottom: -66, backgroundColor: C.sun, opacity: 0.2 };
+const heroGlowSmall = { position: "absolute" as const, width: 96, height: 96, borderRadius: 48, right: 72, bottom: -66, backgroundColor: C.violet, opacity: 0.45 };
 const heroEyebrow = { color: "rgba(255,255,255,0.72)", fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 1.35 };
 const heroSub = { color: "rgba(255,255,255,0.84)", fontFamily: SANS, fontSize: 14, lineHeight: 20, maxWidth: 620 };
 const pillarIcon = { width: 47, height: 47, borderRadius: 16, backgroundColor: C.greenSoft, alignItems: "center" as const, justifyContent: "center" as const };

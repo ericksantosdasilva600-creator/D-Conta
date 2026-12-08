@@ -6,7 +6,7 @@ import { C, SANS } from "@/lib/design";
 import { money } from "@/lib/format";
 import type { Transaction } from "@/lib/app-data";
 
-const CATEGORY_COLORS = [C.green, C.blue, C.greenDark, C.blueDark, "#74A99F"];
+const CATEGORY_COLORS = [C.green, C.violet, C.success, C.blueDark, "#2DD4FF"];
 
 type MonthSummary = { key: string; label: string; income: number; expense: number; balance: number };
 

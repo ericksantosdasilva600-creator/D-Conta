@@ -1,49 +1,59 @@
 import { Platform } from "react-native";
 
+// Atualização visual 08/12/2026 (combinação Premium moderno + Futurista, escolha do Erick):
+// base clara premium azul/roxo; verde fica só como cor de significado (entrada, feito, saúde).
+// Os nomes green/blue continuam por compatibilidade: green = cor principal, blue = cor de apoio.
 const BASE = {
-  paper: "#F4F1E8",
-  surface: "#FFFDF8",
+  paper: "#F6F7FB",
+  surface: "#FFFFFF",
   surfaceRaised: "#FFFFFF",
-  ink: "#17251F",
-  inkSoft: "#2C3B34",
-  muted: "#5B6962", // contraste AA sobre as superfícies claras
-  green: "#14745B",
-  greenDark: "#0B4F3E",
-  greenDeep: "#073B2F",
-  greenSoft: "#E3F0E9",
+  ink: "#17203A",
+  inkSoft: "#2A3350",
+  muted: "#5F6B84", // contraste AA sobre as superfícies claras
+  green: "#3157D5",
+  greenDark: "#2747B4",
+  greenDeep: "#0E1B4D",
+  greenSoft: "#E8EEFE",
+  success: "#12805C",
+  successDark: "#0B5C42",
+  successSoft: "#E2F3EC",
+  violet: "#7C4DFF",
+  violetDark: "#5E35C9",
+  violetSoft: "#F0EAFE",
+  navy: "#0B1230",
   sun: "#F2C230",
   sunSoft: "#FFF3C4",
   coral: "#E27A5E",
   coralSoft: "#F9ECE7",
   amber: "#C89A3C",
   amberSoft: "#F7F0DF",
-  line: "#E3DED2",
-  shadow: "#17352B",
+  line: "#E2E6F0",
+  shadow: "#1B2A5E",
   danger: "#B94B42",
   dangerSoft: "#FBECE9",
-  blue: "#2F6F9F",
-  blueDark: "#205678",
-  blueSoft: "#E7F0F7",
+  blue: "#7C4DFF",
+  blueDark: "#5E35C9",
+  blueSoft: "#F0EAFE",
   // Versões "de texto" das cores de função: as originais (âmbar 2,4:1 e coral 2,7:1 no papel)
   // não passam no WCAG AA como texto. Fundos e ícones grandes usam as originais; texto usa estas.
   amberText: "#8A6414", // 4,9:1 no papel
   coralText: "#B4513A", // 4,6:1 no papel
-  blueText: "#2B6690", // 5,6:1 no papel
+  blueText: "#5E35C9", // roxo de texto, AA no papel claro
 };
 
 /**
- * Fichário: cada pilar tem uma cor fixa, usada na aba, no traço do título e nos destaques.
- * Azul = dinheiro · Verde = rotina e ações · Âmbar = prazos/tarefas · Tinta = anotações.
+ * Cada pilar tem uma cor fixa, usada na aba, no traço do título e nos destaques.
+ * Azul = hoje/ações · Roxo = dinheiro · Verde = rotina/saúde · Âmbar = prazos/tarefas.
  * Coral fica de fora de propósito: só aparece para atraso e erro.
  */
 export type Pillar = "today" | "money" | "routine" | "tasks" | "notes" | "neutral";
 export const PILLARS: Record<Pillar, { tab: string; tabText: string; text: string; soft: string; label: string }> = {
-  today: { tab: BASE.green, tabText: "#FFFFFF", text: BASE.green, soft: BASE.greenSoft, label: "Hoje" },
+  today: { tab: BASE.green, tabText: "#FFFFFF", text: BASE.greenDark, soft: BASE.greenSoft, label: "Hoje" },
   money: { tab: BASE.blue, tabText: "#FFFFFF", text: BASE.blueText, soft: BASE.blueSoft, label: "Dinheiro" },
-  routine: { tab: "#25805F", tabText: "#FFFFFF", text: BASE.greenDark, soft: BASE.greenSoft, label: "Rotina" },
+  routine: { tab: BASE.success, tabText: "#FFFFFF", text: BASE.successDark, soft: BASE.successSoft, label: "Rotina" },
   tasks: { tab: BASE.amber, tabText: BASE.ink, text: BASE.amberText, soft: BASE.amberSoft, label: "Tarefas" },
-  notes: { tab: "#5F6D66", tabText: "#FFFFFF", text: "#4F5C56", soft: "#ECEBE5", label: "Anotações" },
-  neutral: { tab: BASE.ink, tabText: "#FFFFFF", text: BASE.ink, soft: "#ECEBE5", label: "" },
+  notes: { tab: "#5B6B8C", tabText: "#FFFFFF", text: "#43557E", soft: "#E9EDF7", label: "Anotações" },
+  neutral: { tab: BASE.ink, tabText: "#FFFFFF", text: BASE.ink, soft: "#E9EDF7", label: "" },
 };
 
 /** Qual pilar cada rota usa (a cor da aba e do título). */
@@ -60,7 +70,8 @@ export type Palette = { id: string; name: string; primary: string; secondary: st
 
 /** Paletas prontas: o usuário escolhe em Configurações › Aparência. */
 export const PALETTES: Palette[] = [
-  { id: "nyvo", name: "Verde Dá Conta", primary: "#14745B", secondary: "#2F6F9F", paper: "#F4F1E8" },
+  { id: "nyvo", name: "Premium azul e roxo", primary: "#3157D5", secondary: "#7C4DFF", paper: "#F6F7FB" },
+  { id: "verde", name: "Verde Dá Conta", primary: "#14745B", secondary: "#2F6F9F", paper: "#F4F1E8" },
   { id: "ocean", name: "Oceano", primary: "#1F6FB2", secondary: "#14918B", paper: "#F3F6F9" },
   { id: "violet", name: "Violeta", primary: "#6A4BC4", secondary: "#B4497F", paper: "#F6F4FA" },
   { id: "rose", name: "Rosa", primary: "#C2416F", secondary: "#7A55B8", paper: "#FBF4F6" },
@@ -98,6 +109,9 @@ export function paletteColors(p: Palette) {
     blue: p.secondary,
     blueDark: mix(p.secondary, "#000000", 0.28),
     blueSoft: mix(p.secondary, "#FFFFFF", 0.9),
+    violet: p.secondary,
+    violetDark: mix(p.secondary, "#000000", 0.28),
+    violetSoft: mix(p.secondary, "#FFFFFF", 0.9),
   };
 }
 

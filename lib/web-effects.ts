@@ -22,7 +22,7 @@ export function resolveDark(mode: "auto" | "light" | "dark", systemDark: boolean
   return mode === "dark" || (mode === "auto" && systemDark);
 }
 
-/** Modo escuro no site: inverte as cores da interface preservando o verde/azul da marca. */
+/** Modo escuro no site (camada Futurista): azul-marinho quase preto, preservando azul/roxo da marca. */
 export function useWebDarkMode(enabled: boolean) {
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
@@ -30,14 +30,14 @@ export function useWebDarkMode(enabled: boolean) {
     if (!document.getElementById(id)) {
       const style = document.createElement("style");
       style.id = id;
-      style.textContent = "html.nyvo-dark{background:#151917!important}html.nyvo-dark body{filter:invert(0.9) hue-rotate(180deg);background:#F4F1E8!important;min-height:100%}html.nyvo-dark img,html.nyvo-dark video{filter:invert(1) hue-rotate(180deg)}";
+      style.textContent = "html.nyvo-dark{background:#060A1C!important}html.nyvo-dark body{filter:invert(0.92) hue-rotate(180deg);background:#F6F7FB!important;min-height:100%}html.nyvo-dark img,html.nyvo-dark video{filter:invert(1) hue-rotate(180deg)}";
       document.head.appendChild(style);
     }
     document.documentElement.classList.toggle("nyvo-dark", enabled);
     document.documentElement.setAttribute("data-theme", enabled ? "dark" : "light");
     document.documentElement.style.colorScheme = enabled ? "dark" : "light";
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", enabled ? "#121614" : "#14745B");
+    if (meta) meta.setAttribute("content", enabled ? "#060A1C" : "#3157D5");
   }, [enabled]);
 }
 
