@@ -1,12 +1,18 @@
 // Dá Conta: funciona offline. Páginas: rede primeiro; sem internet, usa a última cópia salva daquela página.
 // Os arquivos com hash do app (JS, CSS, fonte, imagens e sons) entram no precache:
 // o finish-site.mjs troca o marcador abaixo pela lista gerada no build.
-const CACHE = "nyvo-v56";
+const CACHE = "nyvo-v57";
 const APP_ROUTES = ["finance", "notes", "habits", "tasks", "settings", "onboarding", "login", "reminders", "support", "plans", "insights", "more", "planilha", "ferramentas", "oauth/callback"];
 const APP_ASSETS = /*__APP_ASSETS__*/[];
 const SHELL = ["./", "./app/", ...APP_ROUTES.map((r) => `./app/${r}/`), ...APP_ASSETS, "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./privacidade.html"];
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Um arquivo faltando não pode travar a atualização inteira.
+  event.waitUntil(caches.open(CACHE)
+    .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url))))
+    .then(() => self.skipWaiting()));
+});
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -23,6 +29,12 @@ self.addEventListener("fetch", (event) => {
     const key = route === null ? url.pathname : route ? `./app/${route}/` : "./app/";
     event.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); } return res; })
       .catch(() => caches.match(key).then((hit) => hit || caches.match("./app/"))));
+    return;
+  }
+  // Imagens da apresentação: rede primeiro, para tela nova não ficar presa no cache.
+  if (url.pathname.includes("/apresentacao/")) {
+    event.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req)));
     return;
   }
   // Arquivos (inclusive os com hash em /app/_expo/ e /app/assets/): cache primeiro.

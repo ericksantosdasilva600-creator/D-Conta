@@ -112,7 +112,7 @@ const validPaths = [
   base, `${base}/`,
   ...ROUTES.flatMap((r) => [`${base}/${r}`, `${base}/${r}/`]),
 ];
-const sw = `<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register(${JSON.stringify(root + "/sw.js")},{scope:${JSON.stringify(root + "/")}}).catch(function(){})})}</script>`;
+const sw = `<script>if("serviceWorker" in navigator&&location.protocol==="https:"){var dcR=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(dcR||sessionStorage.getItem("dc-sw-reloaded"))return;dcR=true;sessionStorage.setItem("dc-sw-reloaded","1");location.reload()});addEventListener("load",function(){navigator.serviceWorker.register(${JSON.stringify(root + "/sw.js")},{scope:${JSON.stringify(root + "/")}}).then(function(reg){reg.update();document.addEventListener("visibilitychange",function(){if(!document.hidden)reg.update()})}).catch(function(){})})}</script>`;
 const boot = sw + `<script>try{if(!${JSON.stringify(validPaths)}.includes(location.pathname))history.replaceState(null,"",${JSON.stringify(base + "/")}+location.search+location.hash)}catch(e){}</script>`;
 
 const makeShell = (source) =>
