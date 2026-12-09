@@ -308,7 +308,7 @@ export function DashboardScreen() {
           {item.done ? null : <MaterialCommunityIcons name="chevron-right" size={18} color={C.muted} />}
         </Pressable>)}
       </Card> : null}
-      <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showMore }} accessibilityLabel={showMore ? "Mostrar menos da Visão geral" : "Ver mais da Visão geral: gráfico, calendário, atividades e áreas"} style={({ pressed }) => [moreToggle, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
+      <Pressable onPress={() => setShowMore((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showMore }} accessibilityLabel={showMore ? "Mostrar menos do Início" : "Ver mais do Início: gráfico, calendário, atividades e áreas"} style={({ pressed }) => [moreToggle, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
         <Text style={moreToggleText}>{showMore ? "Mostrar menos" : "Ver mais: calendário, atividades e áreas"}</Text>
         <MaterialCommunityIcons name={showMore ? "chevron-up" : "chevron-down"} size={20} color={C.greenDark} />
       </Pressable>

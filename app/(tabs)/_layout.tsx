@@ -21,7 +21,7 @@ type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 /** Navegação principal no computador: cada área mantém a cor do seu pilar. */
 const BINDER_TABS: { path: string; label: string; icon: Icon; pillar: Pillar; section?: string }[] = [
-  { path: "/", label: "Visão geral", icon: "view-dashboard-outline", pillar: "today" },
+  { path: "/", label: "Início", icon: "view-dashboard-outline", pillar: "today" },
   { path: "/finance", label: "Financeiro", icon: "wallet-outline", pillar: "money" },
   { path: "/finance", label: "Contas", icon: "calendar-alert", pillar: "money", section: "Contas fixas" },
   { path: "/finance", label: "Cartões", icon: "credit-card-outline", pillar: "money", section: "Cartão" },
@@ -84,7 +84,7 @@ export default function TabLayout() {
     tabBarLabelStyle: { fontSize: 11, fontWeight: "800", marginTop: 1 },
     tabBarStyle: desktop ? { display: "none" } : { position: "absolute", left: 14, right: 14, bottom: Math.max(bottomPadding, 10), paddingTop: 8, paddingBottom: 8, height: 68, backgroundColor: C.surface, borderColor: C.line, borderWidth: 1, borderTopWidth: 1, borderRadius: 26, shadowColor: C.shadow, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   }}>
-    <Tabs.Screen name="index" options={{ title: "Visão geral", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("white-balance-sunny", "today") }} />
+    <Tabs.Screen name="index" options={{ title: "Início", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("white-balance-sunny", "today") }} />
     <Tabs.Screen name="finance" options={{ title: "Financeiro", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("wallet-outline", "money") }} />
     <Tabs.Screen name="habits" options={{ title: "Hábitos", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("heart-outline", "routine") }} />
     <Tabs.Screen name="tasks" options={{ title: "Tarefas", tabBarActiveTintColor: C.green, tabBarIcon: tabIcon("checkbox-marked-circle-outline", "tasks") }} />
@@ -184,7 +184,7 @@ function TabIcon({ name, pillar, color, on }: { name: Icon; pillar: Pillar; colo
 
 
 const DOCK_ITEMS: { name: string; label: string; icon: Icon }[] = [
-  { name: "index", label: "Visão geral", icon: "white-balance-sunny" },
+  { name: "index", label: "Início", icon: "white-balance-sunny" },
   { name: "finance", label: "Financeiro", icon: "wallet-outline" },
   { name: "habits", label: "Hábitos", icon: "heart-outline" },
   { name: "tasks", label: "Tarefas", icon: "checkbox-marked-circle-outline" },
