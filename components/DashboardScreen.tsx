@@ -167,7 +167,10 @@ export function DashboardScreen() {
   const openSearch = React.useContext(SearchContext);
   const [scene, setScene] = useState(0);
   const sceneRef = useRef<ScrollView>(null);
-  const sceneW = Math.min(width - 40, 600) * 0.88;
+  const [scenesBoxW, setScenesBoxW] = useState(0);
+  // Computador: as três cenas lado a lado, aproveitando a largura.
+  // Celular: uma cena por vez, deslizando com a espiada da próxima.
+  const sceneW = wide && scenesBoxW > 0 ? Math.floor((scenesBoxW - 24) / 3) : Math.min(width - 40, 600) * 0.88;
   const goScene = (i: number) => { setScene(i); sceneRef.current?.scrollTo({ x: i * (sceneW + 12), animated: true }); };
   const spentPct = monthIncome > 0 ? Math.min(1, monthExpense / monthIncome) : 0;
 
@@ -217,13 +220,13 @@ export function DashboardScreen() {
       {showAccountNudge ? <View style={nudge}>
         <MaterialCommunityIcons name="cloud-upload-outline" size={18} color={C.blueDark} />
         <Text style={{ flex: 1, color: C.ink, fontFamily: SANS, fontSize: 12.5, lineHeight: 17 }}><Text style={{ fontWeight: "800" }}>Não perca seus dados.</Text> Conta grátis salva tudo se trocar de celular.</Text>
-        <Pressable onPress={() => router.push("/settings")} accessibilityRole="button" hitSlop={8}><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>Criar</Text></Pressable>
-        <Pressable onPress={() => { writeFlag("nyvo.account-nudge", "dismissed"); setAccountNudgeHidden(true); }} accessibilityRole="button" accessibilityLabel="Agora não" hitSlop={8}><MaterialCommunityIcons name="close" size={17} color={C.muted} /></Pressable>
+        <Pressable onPress={() => router.push("/settings")} accessibilityRole="button" style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 13, fontWeight: "800" }}>Criar</Text></Pressable>
+        <Pressable onPress={() => { writeFlag("nyvo.account-nudge", "dismissed"); setAccountNudgeHidden(true); }} accessibilityRole="button" accessibilityLabel="Agora não" style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}><MaterialCommunityIcons name="close" size={17} color={C.muted} /></Pressable>
       </View> : null}
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 10 }} onLayout={(e) => setScenesBoxW(e.nativeEvent.layout.width)}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {["Vencimentos", "Hoje", "Evolução"].map((label, i) => <Pressable key={label} onPress={() => goScene(i)} accessibilityRole="tab" accessibilityState={{ selected: scene === i }} style={({ pressed }) => [sceneChip, scene === i ? { backgroundColor: C.stage } : null, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}><Text style={[sceneChipText, scene === i ? { color: "#FFFFFF" } : null]}>{label}</Text></Pressable>)}
-          <Text style={{ marginLeft: "auto", color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>deslize →</Text>
+          {wide ? null : <Text style={{ marginLeft: "auto", color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "700" }}>deslize →</Text>}
         </View>
         <ScrollView ref={sceneRef} horizontal pagingEnabled={false} snapToInterval={sceneW + 12} decelerationRate="fast" showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={(e) => setScene(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / (sceneW + 12)))))}
@@ -237,7 +240,7 @@ export function DashboardScreen() {
               {item.onPay ? <Pressable onPress={item.onPay} accessibilityRole="button" accessibilityLabel={`Marcar ${item.title} como paga`} style={({ pressed }) => [smallBtn, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Text style={smallBtnText}>Pagar</Text></Pressable> : <View style={duePill}><Text style={duePillText}>{item.days < 0 ? "atrasada" : `em ${item.days} d`}</Text></View>}
             </View>
           </View>) : <Text style={pillarDetail}>Nada vencendo nos próximos dias. Semana tranquila.</Text>}
-          <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
+          <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
           </View>
           <View style={[sceneCard, { width: sceneW }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -253,7 +256,7 @@ export function DashboardScreen() {
             <View style={{ flex: 1, minWidth: 0 }}><Text style={[pillarTitle, { textDecorationLine: done ? "line-through" : "none", color: done ? C.muted : C.ink }]}>{habit.name}</Text><Text style={pillarDetail}>{habit.reminderTime || "Sem horário"}</Text></View>
             <Pop active={done}><View style={[checkBox, done ? { backgroundColor: C.success, borderColor: C.success } : null]}>{done ? <CheckDraw active={done} /> : null}</View></Pop>
           </Pressable>; }) : <View style={{ gap: 10, alignItems: "flex-start" }}><Text style={pillarDetail}>Comece com um simples, como beber água ou ler 10 páginas.</Text><PrimaryButton title="Criar meu primeiro hábito" tone="light" icon="plus" onPress={() => openCapture("habit")} /></View>}
-          <Pressable onPress={() => router.push("/habits")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver hábitos →</Text></Pressable>
+          <Pressable onPress={() => router.push("/habits")} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver hábitos →</Text></Pressable>
         </> : <>
           {tasksToday.length || studySoon.length ? <>
             {tasksToday.slice(0, 3).map((task) => <TaskRow key={task.id} title={task.title} detail={task.dueDate < today ? `Atrasada desde ${displayDate(task.dueDate)}` : "Prazo hoje"} onComplete={() => completeTask(task.id)} />)}
@@ -263,8 +266,8 @@ export function DashboardScreen() {
             </View>)}
           </> : <Text style={pillarDetail}>Nada vencendo hoje. Aproveite ou crie a próxima tarefa.</Text>}
           <View style={{ flexDirection: "row", gap: 16 }}>
-            <Pressable onPress={() => router.push("/tasks")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver tarefas →</Text></Pressable>
-            <Pressable onPress={() => router.push({ pathname: "/tasks", params: { section: "Estudos" } })} accessibilityRole="button"><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Estudos e Pomodoro →</Text></Pressable>
+            <Pressable onPress={() => router.push("/tasks")} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver tarefas →</Text></Pressable>
+            <Pressable onPress={() => router.push({ pathname: "/tasks", params: { section: "Estudos" } })} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.blueDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Estudos e Pomodoro →</Text></Pressable>
           </View>
         </>}
           </View>
@@ -274,7 +277,7 @@ export function DashboardScreen() {
             <RangeSwitch range={range} onChange={setRange} />
           </View>
           <EvolutionChart key={range} points={evolution} currency={data.currency} range={range} />
-          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
+          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
           </View>
         </ScrollView>
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}>
@@ -479,7 +482,7 @@ const pillarIcon = { width: 47, height: 47, borderRadius: 16, backgroundColor: C
 const kpiLabel = { color: C.muted, fontFamily: SANS, fontSize: 11, fontWeight: "800" as const, letterSpacing: 0.2 };
 const kpiValue = { color: C.ink, fontFamily: SANS, fontSize: 27, lineHeight: 32, fontWeight: "800" as const, letterSpacing: -0.8 };
 const rangePill = { flexDirection: "row" as const, backgroundColor: "#EFECE1", borderRadius: 999, padding: 3 };
-const rangeBtn = { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 };
+const rangeBtn = { paddingHorizontal: 14, minHeight: 44, justifyContent: "center" as const, borderRadius: 999 };
 const rangeText = { color: C.muted, fontFamily: SANS, fontSize: 12, fontWeight: "800" as const };
 const dueRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line };
 const duePill = { backgroundColor: C.amberSoft, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 };
@@ -492,9 +495,9 @@ const captureRow = { minHeight: 68, flexDirection: "row" as const, alignItems: "
 const heroValue = { color: "#FFFFFF", fontFamily: SANS, fontSize: 38, lineHeight: 44, fontWeight: "800" as const, letterSpacing: -1.1 };
 const todayRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: 19, paddingHorizontal: 14, paddingVertical: 13, shadowColor: C.shadow, shadowOpacity: 0.04, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 1 };
 const todayIcon = { width: 40, height: 40, borderRadius: 14, alignItems: "center" as const, justifyContent: "center" as const };
-const smallBtn = { backgroundColor: C.green, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 };
+const smallBtn = { backgroundColor: C.green, borderRadius: 999, paddingHorizontal: 16, minHeight: 44, justifyContent: "center" as const };
 const smallBtnText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 12, fontWeight: "800" as const };
-const demoBanner = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, backgroundColor: C.amberSoft, borderRadius: 14, padding: 12 };
+const demoBanner = { flexDirection: "row" as const, alignItems: "center" as const, gap: 9, backgroundColor: C.amberSoft, borderRadius: 14, padding: 12, minHeight: 48 };
 const nudge = { flexDirection: "row" as const, gap: 11, alignItems: "flex-start" as const, backgroundColor: C.blueSoft, borderRadius: 16, padding: 13 };
 const stepRow = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 7 };
 const streakPill = { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "#FCEBDD" };
@@ -526,6 +529,7 @@ const stageCta = { flex: 1.3, minHeight: 52, borderRadius: 17, backgroundColor: 
 const stageCtaText = { color: C.stage, fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
 const stageGhost = { flex: 1, minHeight: 52, borderRadius: 17, borderWidth: 1.5, borderColor: C.stageLine, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8 };
 const stageGhostText = { color: "#FFFFFF", fontFamily: SANS, fontSize: 15, fontWeight: "800" as const };
-const sceneChip = { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line };
+const sceneChip = { paddingHorizontal: 15, minHeight: 44, justifyContent: "center" as const, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line };
+const sceneLink = { minHeight: 44, justifyContent: "center" as const, alignSelf: "flex-start" as const };
 const sceneChipText = { color: C.inkSoft, fontFamily: SANS, fontSize: 13, fontWeight: "800" as const };
 const sceneCard = { backgroundColor: C.surface, borderRadius: 28, borderWidth: 1, borderColor: C.line, padding: 18, gap: 10, minHeight: 330, shadowColor: C.shadow, shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 2 };
