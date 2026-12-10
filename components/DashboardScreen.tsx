@@ -164,6 +164,12 @@ export function DashboardScreen() {
     return { icon: "check-circle-outline", title: "Dia em ordem", detail: "Nada vencendo nem pendente por aqui.", action: "Registrar algo", go: () => setQuickOpen(true) };
   })();
 
+  const weekStart = (() => { const d = new Date(now); d.setDate(d.getDate() - 6); return localDateKey(d); })();
+  const weekTx = data.transactions.filter((t) => t.scope === "personal" && t.date >= weekStart && t.date <= today);
+  const weekIncome = weekTx.filter((t) => t.kind === "income").reduce((sum, t) => sum + t.amount, 0);
+  const weekExpense = weekTx.filter((t) => t.kind === "expense").reduce((sum, t) => sum + t.amount, 0);
+  const weekHabits = Object.entries(data.completedByDate).filter(([day]) => day >= weekStart && day <= today).reduce((n, [, list]) => n + list.length, 0);
+  const weekTasks = data.tasks.filter((t) => t.status === "done" && t.updatedAt.slice(0, 10) >= weekStart).length;
   const openSearch = React.useContext(SearchContext);
   const [scene, setScene] = useState(0);
   const sceneRef = useRef<ScrollView>(null);
@@ -284,6 +290,25 @@ export function DashboardScreen() {
           {[0, 1, 2].map((i) => <View key={i} style={{ width: scene === i ? 22 : 7, height: 7, borderRadius: 4, backgroundColor: scene === i ? C.stage : C.line }} />)}
         </View>
       </View>
+      <View style={{ flexDirection: wide ? "row" : "column", gap: 12, alignItems: "stretch" }}>
+        <Card style={{ flex: 1, gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <MaterialCommunityIcons name="bell-alert-outline" size={20} color={C.green} />
+            <View style={{ flex: 1 }}><Text style={pillarTitle}>Lembrete de vencimento</Text><Text style={pillarDetail}>{dueItems.length ? `${dueItems[0].title} · ${dueItems[0].days < 0 ? `atrasada há ${Math.abs(dueItems[0].days)} dias` : dueItems[0].days === 0 ? "vence hoje" : dueItems[0].days === 1 ? "vence amanhã" : `vence em ${dueItems[0].days} dias`} · ${money(dueItems[0].amount, data.currency)}` : "Nenhuma conta vencendo nos próximos dias."}</Text></View>
+          </View>
+          <View style={{ flexDirection: "row", gap: 16 }}>
+            <Pressable onPress={() => router.push("/reminders")} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Configurar lembrete →</Text></Pressable>
+            <Pressable onPress={() => router.push({ pathname: "/finance", params: { section: "Contas fixas" } })} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver contas →</Text></Pressable>
+          </View>
+        </Card>
+        <Card style={{ flex: 1, gap: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <MaterialCommunityIcons name="calendar-week-outline" size={20} color={C.green} />
+            <View style={{ flex: 1 }}><Text style={pillarTitle}>Resumo semanal</Text><Text style={pillarDetail}>Últimos 7 dias: entrou {money(weekIncome, data.currency)} · saiu {money(weekExpense, data.currency)} · {weekHabits} hábito(s) marcado(s) · {weekTasks} tarefa(s) concluída(s)</Text></View>
+          </View>
+          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button" style={sceneLink}><Text style={{ color: C.greenDark, fontFamily: SANS, fontSize: 12, fontWeight: "800" }}>Ver relatórios →</Text></Pressable>
+        </Card>
+      </View>
       <PhraseCapture onSaved={showToast} />
       <View style={{ flexDirection: "row", gap: 9 }}>
         <View style={{ flex: 1.55 }}><PrimaryButton title="Registro rápido" onPress={() => setQuickOpen(true)} icon="cash-plus" disabled={loading} /></View>
@@ -298,8 +323,8 @@ export function DashboardScreen() {
       {showFirstSteps ? <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <MaterialCommunityIcons name="flag-checkered" size={20} color={C.green} />
-          <View style={{ flex: 1 }}><Text style={pillarTitle}>Primeiros passos</Text><Text style={pillarDetail}>{firstStepsDone} de {firstSteps.length} feitos · leva 2 minutos</Text></View>
-          <Pressable onPress={() => { writeFlag("nyvo.first-steps", "hidden"); setFirstStepsHidden(true); }} accessibilityRole="button" accessibilityLabel="Esconder primeiros passos" hitSlop={10}><MaterialCommunityIcons name="close" size={18} color={C.muted} /></Pressable>
+          <View style={{ flex: 1 }}><Text style={pillarTitle}>Comece aqui</Text><Text style={pillarDetail}>{firstStepsDone} de {firstSteps.length} feitos · leva 2 minutos</Text></View>
+          <Pressable onPress={() => { writeFlag("nyvo.first-steps", "hidden"); setFirstStepsHidden(true); }} accessibilityRole="button" accessibilityLabel="Esconder o card Comece aqui" hitSlop={10}><MaterialCommunityIcons name="close" size={18} color={C.muted} /></Pressable>
         </View>
         <ProgressBar value={firstStepsDone} max={firstSteps.length} />
         {firstSteps.map((item) => <Pressable key={item.key} disabled={item.done} onPress={item.onPress} accessibilityRole="button" accessibilityState={{ checked: item.done, disabled: item.done }} style={({ pressed }) => [stepRow, { opacity: pressed ? 0.75 : 1 }]}>
