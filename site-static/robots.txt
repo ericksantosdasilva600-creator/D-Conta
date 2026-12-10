@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ericksantosdasilva600-creator.github.io/D-Conta/sitemap.xml
